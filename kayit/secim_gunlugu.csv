@@ -1,0 +1,11 @@
+﻿zaman,aciklama,secilen_sira,secilen_neden,secilen_hasar,model_1_neden,model_1_hasar,model_1_guven,kesif_modu
+2026-08-01T18:48:38,havai kabloya halı düşmüş kaldırıldı ve enerji verildi,0,AGAC VE DIS ETKENLER,3. ŞAHIS,TEİAŞ,TEIAŞ ARIZASI,0.0143,0
+2026-08-01T18:50:06,"14740 merkez komple izole edildi 3. şahis hucre montaji yapti calisma bitti yeni koyulan hucre haric tüm cıkıslar enerjili norma
+",2,3. ŞAHIS PLANLI KESINTI,3. ŞAHIS,ARIZA MANEVRASI,MANEVRA,0.0130,0
+2026-08-01T18:50:10,"14740 merkez komple izole edildi 3. şahis hucre montaji yapti calisma bitti yeni koyulan hucre haric tüm cıkıslar enerjili norma
+",2,3. ŞAHIS PLANLI KESINTI,3. ŞAHIS,ARIZA MANEVRASI,MANEVRA,0.0130,0
+2026-08-01T18:50:40,"teiaş çalışmasından kaynaklı kapatılamamış iş emri
+",1,TEİAŞ,TEIAŞ ARIZASI,TEİAŞ,TEIAŞ ARIZASI,0.0884,0
+2026-08-01T18:51:52,"16850 A depari kingtown villarindan ariza gelmekte ic tesisat arizasi mevcut elektrikcisne bilgi verildi
+
+",0,TESIS VEYA ISCILIK HATASI,İÇ TESISAT ARIZASI,BAKIM IHTIYACI,İÇ TESISAT ARIZASI,0.0805,0

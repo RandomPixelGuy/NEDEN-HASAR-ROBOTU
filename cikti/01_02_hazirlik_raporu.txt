@@ -1,0 +1,75 @@
+Katalog yuklendi: 897 gecerli cift
+Ana veri okunuyor: C:\Users\umut\Downloads\neden_hasar_projesi\veri\tablo1_birlesik.xlsx
+(900 bin satirlik Excel'in okunmasi birkac dakika surebilir.)
+Ham satir sayisi: 925,419
+Bos Aciklama/Neden/Hasar iceren satir atildi : 229,233
+Kalan: 696,186
+   TERS_DUZELTILDI               366,862   (%52.7)
+   DOGRU                         306,914   (%44.1)
+   KATALOG_DISI                   22,340   (%3.2)
+   DOGRU_YAZIM_DUZELTILDI             70   (%0.0)
+
+[!] 366,862 satirda Neden/Hasar TAKAS OLMUS ve duzeltildi.
+    Takasin hangi kaynak dosyalardan geldigi:
+       Toroslar tek dosya.xlsx: 335,160
+       Ayedaş tek dosya.xlsx: 31,702
+    -> Bu dosyalarin sutun sirasi ters. Kaynakta duzeltilmeli.
+    Katalog disi kod ciftleri kaydedildi: C:\Users\umut\Downloads\neden_hasar_projesi\cikti\sorunlu_satirlar.xlsx
+    (354 farkli cift) - gozle inceleyin, cogu yazim
+    farki veya artik kullanilmayan eski kod olabilir.
+    Katalog disi satirlar egitimden cikarildi: 22,340
+Kalan: 673,846
+Bu ciftler sistem tarafindan aciklamaya bakilmadan atanir;
+metin ile kod arasinda gercek bir bag yok, modele verilmez.
+   SCADA + MANEVRA: 103,009 satir elendi
+Kalan: 570,837
+Veride gorulen kalite siniflari:
+   DUSUK                   364,352
+   YUKSEK                  204,603
+   ORTA                      1,495
+   BOS                         387
+Kabul edilen: ['ORTA', 'YUKSEK', 'YÜKSEK']
+Elenen satir: 364,739
+Kalan: 206,098
+Karakter filtresi kapali (MIN_ACIKLAMA_KARAKTER = 0).
+Dogru tercih: kisa ama gecerli aciklamalari kaybetmemek icin.
+Kalan: 206,098
+Elenen kelime sayisi   : 44   (elenen_kelimeler.json)
+Korunan kelime sayisi  : 25  (korunan_kelimeler.json)
+Yazim duzeltme sayisi  : 15   (yazim_duzeltme.json)
+Bu listeleri duzenlemek icin: python 06_kelime_yonetimi.py
+Temizlik sonrasi 2 kelimeden az kalan: 0 elendi
+
+Ornek donusum (ilk 3 satir):
+   HAM      : 5105TM belediye kablo hasari tamir edildi enerji verildi
+   ISLENMIS : 5105tm belediye kablo hasari tamir enerji
+
+   HAM      : yikimdan kesme icin kablo yeri isaretlendi.
+   ISLENMIS : yikimdan kesme kablo yeri isaretlendi
+
+   HAM      : 16850 A depari kingtown villarindan ariza gelmekte ic tesisat arizasi 
+   ISLENMIS : sayiisareti depari kingtown villarindan ariza gelmekte tesisat ariza e
+
+Esik: en az 30 ornek
+Elenen cift sayisi  : 275
+Elenen satir sayisi : 2,043
+Baslangic satir : 925,419
+Final satir     : 204,055   (%22.1 korundu)
+Final cift      : 213
+Farkli Neden    : 27
+Farkli Hasar    : 45
+
+En sik 10 cift:
+     18,070  OLUMSUZ HAVA SARTLARI || SIGORTA ARIZA
+     14,326  YENI BAĞLANTI || AG-YENI BAĞLANTI
+     11,783  BAKIM IHTIYACI || SIGORTA ARIZA
+     11,011  AGAC VE DIS ETKENLER || SIGORTA ARIZA
+      9,681  TESIS ÇALIŞMASI || TESIS
+      9,269  HIZMET ALIM ÇALIŞMASI || YG-HIZMET ALIM ÇALIŞMALARI
+      7,880  KUS/YABANI HAYVAN KAYNAKLI || SIGORTA ARIZA
+      7,856  EKONOMIK ÖMÜR || YER ALTI KABLOSUNUN BESLENDIĞI YER
+      7,587  EKONOMIK ÖMÜR || SIGORTA ARIZA
+      4,813  EKONOMIK ÖMÜR || REKORTMAN (YBH) ARIZA
+   C:\Users\umut\Downloads\neden_hasar_projesi\cikti\veri_temiz.pkl
+
+SIRADAKI ADIM: python 03_model_egit.py

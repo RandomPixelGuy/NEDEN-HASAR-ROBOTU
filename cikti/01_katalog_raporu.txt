@@ -1,0 +1,31 @@
+Katalog dosyasi : C:\Users\umut\Downloads\neden_hasar_projesi\veri\Dataset.xlsx
+Sayfa           : Neden_Hasar_Mevcut
+Ham katalog satiri : 3,094
+Tekrar eden satir  : 2,197
+Benzersiz Neden-Hasar cifti : 897
+Farkli Neden sayisi         : 36
+Farkli Hasar sayisi         : 76
+Teorik kombinasyon sayisi   : 2,736
+Katalogun izin verdigi oran : %32.8
+  (Katalog gercek bir kisit: mumkun kombinasyonlarin sadece
+   bu kadarina izin veriyor. Model geri kalanini asla oneremez.)
+Siparis tipi kayit aninda biliniyorsa, model 897 aday yerine
+sadece o tipin adaylari arasindan secer. Bedava dogruluk kazanci:
+   YA ARIZA                           609 aday
+   YY SCADA VE ŞEBEKE YÖNETİM         149 aday
+   YL AYDINLATMA ARIZASI               90 aday
+   YP PLANLI KESİNTİ                   41 aday
+   YB BAĞLANTI                          6 aday
+   YK HAT KESME                         2 aday
+Yok. Takas duzeltmesi her satirda tek bir karara varabilir.
+Ortalama: 24.9 hasar/neden
+En genis 5 neden (en zor ayrim yapilacaklar):
+   BESLEME REJIMI                            56 hasar
+   ARIZA MANEVRASI                           55 hasar
+   TESIS VEYA ISCILIK HATASI                 42 hasar
+   ELEKTRIK KAÇAĞI                           42 hasar
+   AGAC VE DIS ETKENLER                      42 hasar
+   C:\Users\umut\Downloads\neden_hasar_projesi\cikti\katalog.pkl   (sonraki asamalar okur)
+   C:\Users\umut\Downloads\neden_hasar_projesi\cikti\katalog_ozet.xlsx   (gozle inceleyin)
+
+SIRADAKI ADIM: python 02_veri_hazirla.py
