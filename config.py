@@ -43,6 +43,9 @@ MODEL_DOSYASI      = CIKTI_KLASORU / "model.pkl"
 VEKTORLESTIRICI    = CIKTI_KLASORU / "vektorlestirici.pkl"
 MODEL_RAPORU       = CIKTI_KLASORU / "03_model_raporu.txt"
 KELIME_ONERI_EXCEL = CIKTI_KLASORU / "kelime_onerileri.xlsx"
+DUZELTICI_DOSYASI  = CIKTI_KLASORU / "duzeltici.pkl"
+SEMANTIK_DOSYASI   = CIKTI_KLASORU / "semantik_katman.pkl"
+DUZELTME_RAPORU    = CIKTI_KLASORU / "02_duzeltme_ornekleri.xlsx"
 
 # --- DUZENLENEBILIR AYAR DOSYALARI ----------------------------------------
 ELENEN_KELIMELER_DOSYASI  = AYAR_KLASORU / "elenen_kelimeler.json"
@@ -109,9 +112,29 @@ MIN_ACIKLAMA_KELIME   = 2
 MIN_ORNEK_SAYISI = 30
 
 # --- 3e) Katalog disi satirlar -------------------------------------------
-# True  : katalogda karsiligi olmayan satirlar egitimden CIKARILIR (onerilen)
-# False : dahil edilir (katalog kisiti zayiflar, tavsiye edilmez)
-KATALOG_DISI_SATIRLARI_AT = True
+# Katalog (Dataset.xlsx) tum dagitim sirketlerini kapsamiyor: Toroslar ve
+# Ayedas farkli kod evreni kullaniyor ve katalogda hic gecmiyorlar. Bu
+# satirlari atmak verinin buyuk bolumunu kaybettiriyor.
+#
+# True  : katalogda olmayan satirlar egitimden CIKARILIR (kati kisit)
+# False : dahil edilir; veride yeterince sik gorulen ciftler "GOZLEMLENEN"
+#         olarak isaretlenip GENISLETILMIS KATALOGA eklenir. Arayuz bu
+#         ciftleri "katalogda yok - veriden gozlemlendi" rozetiyle gosterir.
+#
+# GERI ALMAK ICIN: bu ayari True yapip 02 ve 03'u yeniden calistirin.
+# Baska hicbir yerde degisiklik gerekmez.
+KATALOG_DISI_SATIRLARI_AT = False
+
+# Katalogda olmayan bir cift, genisletilmis kataloga girmek icin veride en az
+# kac kez gecmeli? Dusuk esik veri girisi hatalarini da "gecerli cift"
+# sayar; yuksek esik gercek ama seyrek ciftleri disarida birakir.
+GOZLEMLENEN_MIN_ORNEK = 50
+
+# Katalogda olmayan bir cift veride HER IKI YONDE de goruluyorsa
+# (orn. "AYDINLATMA BAKIMI||BAKIM IHTIYACI" 3056 kez, tersi 805 kez),
+# cogunluk yonu dogru kabul edilip azinlik yonu ona cevrilir. Bu, katalog
+# hakemliginin kapsamadigi satirlarda takas duzeltmesini surdurur.
+GOZLEMLENEN_COGUNLUK_YONUNE_CEVIR = True
 
 # Neden/Hasar takasini otomatik duzelt (katalog hakem).
 KATALOG_ILE_TAKAS_DUZELT = True
@@ -129,6 +152,52 @@ SAYI_ISARETI = " <sayi> "
 
 # Noktalama isaretlerini bosluga cevir.
 NOKTALAMA_TEMIZLE = True
+
+# --- YAZIM DUZELTME (AUTOCORRECT + SPATIAL MODEL) ------------------------
+# Sozluk verinin KENDISINDEN uretilir (TDK'dan degil): saha metninin buyuk
+# kismi TDK'da olmayan kisaltmalardan olusuyor (tee412, ybh, nt, sdk).
+#
+# TASARIM ILKESI: VERI BOZMAKTANSA DUZELTMEMEK.
+# Bir duzeltme icin UC KOSULUN HEPSI saglanmali:
+#   1. kaynak kelime koruma esiginin altinda olmali
+#   2. hedef, kaynaktan en az N kat daha sik gecmeli
+#   3. hata klavye geometrisiyle aciklanabilmeli (spatial model)
+AUTOCORRECT_AKTIF = True        # once False ile calistirip raporu inceleyin
+
+# --- 1. KATMAN: KORUMA FREKANSI ---
+# Corpusta bu sayidan fazla gecen her kelime GERCEK kabul edilir ve
+# spatial kademesinde asla duzeltilmez. "temas" 40 kez geciyorsa nadir
+# olabilir ama hatali degildir - onceki surumun "temas -> teias" hatasi
+# tam olarak bu korumanin eksikliginden kaynaklaniyordu.
+AUTOCORRECT_KORUMA_FREKANSI = 3
+
+# --- 2. KATMAN: FREKANS ORANI ---
+# Hedef, kaynaktan en az bu kat daha sik gecmeli. Gercek yazim hatalari
+# dogru yazimdan onlarca kat daha seyrektir; oran dusukse iki kelime de
+# muhtemelen gercektir ve dokunulmamalidir.
+AUTOCORRECT_MIN_FREKANS_ORANI = 10.0
+
+# Bir kelimenin DUZELTME HEDEFI olabilmesi icin gereken mutlak frekans.
+AUTOCORRECT_MIN_ADAY_FREKANSI = 20
+
+# --- 3. KATMAN: SPATIAL MODEL ---
+# Google'in Gboard'da kullandigi yaklasimin cekirdegi: yazim hatasi
+# rastgele degil, klavye geometrisinin urunudur. Parmak hedefledigi tusun
+# YANINA duser. Bir duzeltme ancak makul bir parmak kaymasiyla
+# aciklanabiliyorsa kabul edilir.
+#   m <-> n : 1.00  komsu -> kabul
+#   m <-> i : 3.74  uzak  -> RED   ("temas" -> "teias" boyle engellenir)
+AUTOCORRECT_SPATIAL_ZORUNLU = True
+AUTOCORRECT_SPATIAL_ESIK = 1.6   # 1.6 = yan yana + caprazlama komsu tuslar
+
+# Diacritic kaybi ("sıgorta" -> "sigorta") SISTEMATIK bir hatadir: klavyede
+# Turkce karakter yoksa kullanici hep ayni sekilde yazar, dolayisiyla yanlis
+# yazim da sik tekrar eder ve koruma esigini gecer. Bu yuzden katlama
+# kademesi korumayi asabilir - frekans orani sarti yine de gecerlidir.
+AUTOCORRECT_KATLAMA_KORUMAYI_ASAR = True
+
+# Bundan kisa kelimeler hicbir kademede duzeltilmez.
+AUTOCORRECT_MIN_KELIME_UZUNLUGU = 5
 
 # Bu uzunlugun altindaki kelimeleri at ("ve", "bir" gibi).
 # KORUNAN kelimeler bu kuraldan muaftir (orn. "ag", "yg", "og").
@@ -148,6 +217,15 @@ TFIDF_MAX_OZELLIK = 30000   # sozlukteki en fazla kelime sayisi
 TFIDF_NGRAM       = (1, 2)  # (1,2) = tek kelimeler + ikili kelime gruplari
 TFIDF_MIN_DF      = 3       # en az 3 satirda gecmeyen kelimeyi at
 TFIDF_SUBLINEAR   = True    # cok tekrar eden kelimenin etkisini yumusat
+
+# --- KARAKTER N-GRAM ------------------------------------------------------
+# Kelimeleri 3-5 harflik parcalara boler. Turkce eklemeli bir dil oldugu icin
+# "direk / direge / diregi / direkler" ayni parcalari paylasir; kok bulmaya
+# (stemming) gerek kalmadan cekim ekleri buyuk olcude hallolur.
+# Autocorrect'ten SONRA bile kalan kucuk farklari da tolere eder.
+KARAKTER_NGRAM_AKTIF = False
+KARAKTER_NGRAM_ARALIK = (3, 5)
+KARAKTER_MAX_OZELLIK = 20000
 
 # --- Siniflandirici secimi ------------------------------------------------
 #   "sgd"      : SGDClassifier. Cok hizli, buyuk veride tercih edilir.
@@ -200,3 +278,42 @@ KESIF_ORANI = 0.03   # %3. 0.0 yazarsaniz kesif kapanir (tavsiye edilmez).
 
 # Calisanin hangi oneriyi sectigini kaydet (model iyilestirme icin altin veri)
 SECIMLERI_KAYDET = True
+
+
+# ==========================================================================
+# 7) SEMANTIK KASKAD (IKINCI KATMAN)  —  Asama 07
+# ==========================================================================
+# MIMARI
+#   SGD (birinci katman) tum trafigi karsilar.
+#   Guven yeterliyse karar orada biter; ikinci katman hic calismaz.
+#   Guven dusukse SEMANTIK KATMAN devreye girer (vakalarin kucuk bir kismi).
+#
+# NEDEN FINE-TUNING DEGIL
+#   BERTurk'u kendi verinizle ince ayar yaparsaniz o da AYNI veriden ogrenir.
+#   HIRSIZLIK icin sifir ornek varsa fine-tune edilmis model de sifir
+#   ornekten ogrenemez. Ise yarayan sey modelin DONDURULMUS hali: degeri
+#   sizin verinizden degil, onceden gordugu milyonlarca Turkce cumleden
+#   geliyor. Fine-tune ederseniz bu bilgiyi bozarsiniz.
+#
+# KURULUM
+#   pip install sentence-transformers
+#   python 07_semantik_hazirla.py
+#
+# Kurulu degilse veya 07 calistirilmamissa sistem eskisi gibi calisir;
+# kaskad sessizce devre disi kalir. 00-06 hattina hicbir sey olmaz.
+
+SEMANTIK_KATMAN_AKTIF = True    # acmak icin True yapip 07'yi calistirin
+
+SEMANTIK_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+# Turkce'ye ozel alternatif (daha iyi olabilir, HuggingFace'te aratin):
+#   "emrecan/bert-base-turkish-cased-mean-nli-stsb-tr"
+
+# Birinci katmanin nisbi gucu bunun ALTINDAYSA ikinci katman devreye girer.
+# Yuksek deger = daha sik devreye girer (yavas ama kapsayici)
+# Dusuk deger  = nadiren devreye girer (hizli, sadece en zor vakalar)
+SEMANTIK_TETIK_NISBI_GUC = 5.0
+
+# Birlestirmede semantik katmanin payi (0.0 = sadece SGD, 1.0 = sadece semantik)
+# 0.4 dengeli bir baslangic: SGD'nin jargon bilgisi korunur, semantik
+# katman bosluklari doldurur.
+SEMANTIK_AGIRLIK = 0.4

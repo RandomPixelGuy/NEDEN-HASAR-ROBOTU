@@ -91,9 +91,29 @@ Gerçek veriyle çalışırken `00`'ı **çalıştırmayın**; kendi dosyanızı
 
 ## 4. Sistemin mantığı
 
+### Genişletilmiş katalog
+
+Elinizdeki katalog (Dataset.xlsx) tüm dağıtım şirketlerini kapsamıyor —
+Toroslar ve Ayedaş farklı kod evreni kullanıyor. Bu satırları atmak verinin
+büyük bölümünü kaybettiriyordu.
+
+Varsayılan davranış (`KATALOG_DISI_SATIRLARI_AT = False`): katalogda olmayan
+ama sahada en az `GOZLEMLENEN_MIN_ORNEK` kez kullanılmış çiftler
+**GÖZLEMLENEN** olarak kabul edilir ve önerilebilir. Arayüzde `※` rozetiyle
+işaretlenirler — "resmi katalogda yok ama mantıklı bir eşleşme".
+
+Aynı ikili her iki yönde de görülüyorsa (örn. `AYDINLATMA BAKIMI || BAKIM
+IHTIYACI` 3.056 kez, tersi 805 kez), çoğunluk yönü doğru kabul edilip azınlık
+yönü ona çevrilir. Böylece kataloğun kapsamadığı satırlarda da takas
+düzeltmesi sürer.
+
+**Geri almak için:** `config.py` içinde `KATALOG_DISI_SATIRLARI_AT = True`
+yapıp `02` ve `03`'ü yeniden çalıştırın. Başka hiçbir yerde değişiklik
+gerekmez — model, arayüz ve raporlar otomatik olarak katı kısıta döner.
+
 ### Katalog kısıtı
 
-Model asla katalog dışına çıkamaz. Bu bir kontrol değil, **mimarinin doğal
+Model asla genişletilmiş katalog dışına çıkamaz. Bu bir kontrol değil, **mimarinin doğal
 sonucu**: sınıflandırıcı yalnızca eğitimde gördüğü sınıflardan birini
 çıktı verebilir; metin üreten bir model değil ki uydurma kombinasyon
 yazabilsin. `03_model_egit.py` bunu her eğitimde otomatik doğrular.
@@ -139,6 +159,44 @@ varsayılan %3) öneri sırası bilinçli olarak karıştırılır; böylece boz
 tarafsız veri akmaya devam eder. **Bu ayarı kapatmayın.**
 
 ---
+
+## 4b. Yazım düzeltme (autocorrect)
+
+Model "drrek" ile "direk" arasındaki bağı kuramıyordu. Üç kademeli bir
+düzeltme katmanı eklendi (`duzeltme.py`):
+
+1. **Bilinen kelime** — sözlükte varsa dokunulmaz
+2. **ASCII katlama** — "sıgorta" → "sigorta", "agac" → "ağaç"
+3. **Silme indeksi (SymSpell)** — "drrek" → "direk", "drek" → "direk"
+4. **Katlama + silme birlikte** — "diirek" → "dırek"
+
+**Sözlük TDK'dan değil, verinin kendisinden üretilir.** Sebep: saha metninin
+büyük kısmı TDK'da olmayan kısaltmalardan oluşuyor (tee412, ybh, nt, sdk).
+Genel bir sözlük bunları "hata" sayıp bozardı.
+
+Güvenlik kuralları — yanlış düzeltme sinyal kaybettirir:
+
+- Sözlükte olan kelimeye asla dokunulmaz
+- 4 harften kısa kelimeler düzeltilmez
+- Rakam içeren tokenlar düzeltilmez (`tee412`, `5105tm`)
+- KORUNAN listesindeki kısaltmalar düzeltilmez (`ag`, `yg`, `nh`)
+- Aday, eşik frekansın altındaysa düzeltme yapılmaz
+
+Yapılan tüm düzeltmeler `cikti/02_duzeltme_ornekleri.xlsx` dosyasına yazılır.
+Yanlış bir düzeltme görürseniz o kelimeyi korunan listesine ekleyin.
+
+**Kapatmak için:** `config.AUTOCORRECT_AKTIF = False`, sonra `02` ve `03`.
+
+### Karakter n-gramı
+
+`KARAKTER_NGRAM_AKTIF = True` ile kelime n-gramlarının yanına 3-5 harflik
+karakter parçaları eklenir (`FeatureUnion`). Türkçe eklemeli bir dil olduğu
+için "direk / direğe / direği / direkler" aynı parçaları paylaşır — kök bulma
+(stemming) gerekmeden çekim ekleri büyük ölçüde hallolur.
+
+**Not:** `SGDClassifier(loss='hinge')` kullanmayın — hinge kaybı
+`predict_proba` desteklemez, Top-K listesi ve güven yüzdeleri çalışmaz.
+`log_loss` (varsayılan) veya `modified_huber` kullanın.
 
 ## 5. Elenecek kelimeleri düzenleme
 
@@ -238,3 +296,86 @@ Bu liste, ekiple kategori birleştirme tartışmasının başlangıç noktasıd�
 **Etiketler gerçeği değil, geçmişte bir insanın ne seçtiğini kaydeder.**
 Model bunları taklit etmeyi öğrenirse mevcut yanlılığı ölçekler. Keşif oranı
 ve geri besleme günlüğü bu riski yönetmek için var.
+
+---
+
+## 9. Yazım düzeltme — spatial model (v2)
+
+İlk sürüm veri bozan düzeltmeler yapıyordu: `temas` → `teias`. Sebep, sorulmayan
+bir soruydu: **bu hata fiziksel olarak mümkün mü?** Türkçe Q klavyede `m` alt
+sırada, `i` orta sıranın sonunda; aralarındaki mesafe 3.74 tuş. Hiçbir parmak
+kayması bunu üretemez.
+
+Google'ın Gboard'da kullandığı yaklaşımın çekirdeği bu: **yazım hatası rastgele
+değil, klavye geometrisinin ürünüdür.** Artık üç koşulun hepsi aranıyor:
+
+| Katman | Kural | `temas` → `teias` |
+|---|---|---|
+| 1. Koruma frekansı | Corpusta ≥3 kez geçen kelime asla düzeltilmez | `temas` 40 kez → **korundu** |
+| 2. Frekans oranı | Hedef, kaynaktan ≥10 kat sık olmalı | 60/40 = 1.5 → **red** |
+| 3. Spatial model | Hata parmak kaymasıyla açıklanabilmeli | m↔i = 3.74 → **red** |
+
+Örnek kararlar:
+
+```
+temas    -> temas    korundu   (corpusta 40 kez geçiyor, gerçek kelime)
+kablp    -> kablo    DÜZELTİLDİ (komşu tuş p->o, mesafe 1.0)
+trafoo   -> trafo    DÜZELTİLDİ (çift basma)
+sıgorta  -> sigorta  DÜZELTİLDİ (Türkçe karakter kaybı)
+drrek    -> drrek    korundu   (r-i mesafesi 4.0, açıklanamaz)
+```
+
+Son satır bilinçli bir tercih: sistem artık `drrek`'i de düzeltmiyor, çünkü bu
+tek bir parmak kaymasıyla açıklanamıyor. **Veri bozmaktansa düzeltmemek**
+ilkesi gereği kaçırma yönünde hata yapıyor.
+
+Fazla muhafazakâr bulursanız `AUTOCORRECT_SPATIAL_ESIK` değerini yükseltin
+(1.6 → 2.2) veya `AUTOCORRECT_SPATIAL_ZORUNLU = False` yapın. Ama önce
+`cikti/02_duzeltme_ornekleri.xlsx` dosyasını inceleyin.
+
+## 10. Kaskad — ikinci katman (opsiyonel)
+
+```
+açıklama
+   │
+   ├─► SGD (1. katman) — tüm trafiği karşılar, hızlı
+   │
+   ├─ güven yeterli  ──► karar burada biter, 2. katman hiç çalışmaz
+   │
+   └─ güven düşük    ──► SEMANTİK KATMAN (nadiren)
+                           kod adlarının ANLAMIYLA eşleştirir
+                           (sıfır-atış — eğitim örneği gerektirmez)
+```
+
+**Neden fine-tuning değil:** BERTurk'ü kendi verinizle ince ayar yaparsanız o
+da aynı veriden öğrenir. HIRSIZLIK için sıfır örnek varsa fine-tune edilmiş
+model de sıfır örnekten öğrenemez. İşe yarayan şey modelin **dondurulmuş**
+hali — değeri sizin verinizden değil, önceden gördüğü milyonlarca Türkçe
+cümleden geliyor.
+
+Kurulum:
+
+```
+pip install sentence-transformers
+```
+
+`config.py`: `SEMANTIK_KATMAN_AKTIF = True`, sonra:
+
+```
+python 07_semantik_hazirla.py
+```
+
+`00-06` hattına dokunulmaz. Kurmazsanız veya `07`'yi çalıştırmazsanız sistem
+eskisi gibi tek katmanla çalışır — kaskad sessizce devre dışı kalır.
+
+| Ayar | Ne yapar |
+|---|---|
+| `SEMANTIK_TETIK_NISBI_GUC` | Bu eşiğin altında 2. katman devreye girer (5.0) |
+| `SEMANTIK_AGIRLIK` | Birleştirmede semantik payı (0.4) |
+| `SEMANTIK_MODEL` | Gömme modeli adı |
+
+**Dürüst sınır:** Bu katman anlamı şeffaf kod adlarında iyi çalışır
+(HIRSIZLIK, DOĞAL AFET, OLUMSUZ HAVA SARTLARI). Jargon kodlarda zayıf kalır
+(REKORTMAN (YBH) ARIZA, SDK/DAĞITIM PANO İÇİ ARIZA) — çünkü "rekortman"
+günlük Türkçe'de bu anlamda kullanılmıyor. İkinci katman birincinin yerine
+geçmez, **boşluğunu doldurur.**

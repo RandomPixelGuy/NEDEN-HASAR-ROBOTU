@@ -34,6 +34,7 @@ CALISTIRMA
 
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.pipeline import FeatureUnion
 from sklearn.linear_model import LogisticRegression, SGDClassifier
 from sklearn.metrics import classification_report
 from sklearn.model_selection import train_test_split
@@ -106,17 +107,39 @@ def main():
     yaz("kayitlarda yaygin olmayan kelimeler yuksek puan alir. Yani 'ariza'")
     yaz("gibi her yerde gecen kelime otomatik olarak dusuk agirlik alir.")
 
-    vektorlestirici = TfidfVectorizer(
+    kelime_vek = TfidfVectorizer(
+        analyzer="word",
         max_features=config.TFIDF_MAX_OZELLIK,
         ngram_range=config.TFIDF_NGRAM,
         min_df=config.TFIDF_MIN_DF,
         sublinear_tf=config.TFIDF_SUBLINEAR,
         token_pattern=r"(?u)\b\w+\b",   # tek karakterli tokenlari da al
     )
+
+    if config.KARAKTER_NGRAM_AKTIF:
+        yaz("Karakter n-gram AKTIF: kelimeler 3-5 harflik parcalara da")
+        yaz("bolunuyor. Turkce eklemeli bir dil oldugu icin 'direk/direge/")
+        yaz("diregi' ayni parcalari paylasir - kok bulmaya gerek kalmaz.")
+        karakter_vek = TfidfVectorizer(
+            analyzer="char_wb",
+            ngram_range=config.KARAKTER_NGRAM_ARALIK,
+            max_features=config.KARAKTER_MAX_OZELLIK,
+            min_df=config.TFIDF_MIN_DF,
+            sublinear_tf=config.TFIDF_SUBLINEAR,
+        )
+        vektorlestirici = FeatureUnion([
+            ("kelime", kelime_vek),
+            ("karakter", karakter_vek),
+        ])
+    else:
+        vektorlestirici = kelime_vek
+
     X_egitim_vek = vektorlestirici.fit_transform(X_egitim)
     X_test_vek = vektorlestirici.transform(X_test)
-    yaz(f"Sozluk boyutu : {len(vektorlestirici.vocabulary_):,} terim")
-    yaz(f"n-gram araligi: {config.TFIDF_NGRAM}")
+    yaz(f"Toplam ozellik boyutu : {X_egitim_vek.shape[1]:,} terim")
+    yaz(f"Kelime n-gram araligi : {config.TFIDF_NGRAM}")
+    if config.KARAKTER_NGRAM_AKTIF:
+        yaz(f"Karakter n-gram araligi: {config.KARAKTER_NGRAM_ARALIK}")
 
     # ====================================================== 3) EGITIM
     ortak.alt_baslik("MODEL EGITIMI")
@@ -172,21 +195,42 @@ def main():
     kisit = ortak.nesne_yukle(config.KATALOG_CIKTI)
     katalog_ciftleri = {f"{n} || {h}" for n, h in kisit["ciftler"]}
     model_ciftleri = set(model.classes_)
-    katalog_disi = model_ciftleri - katalog_ciftleri
 
-    yaz(f"Katalogdaki cift sayisi         : {len(katalog_ciftleri):,}")
+    # Genisletilmis katalog: resmi katalog + veriden gozlemlenen ciftler
+    try:
+        cift_kaynagi = ortak.nesne_yukle(config.CIKTI_KLASORU / "cift_kaynagi.pkl")
+    except FileNotFoundError:
+        cift_kaynagi = {c: "KATALOG" for c in katalog_ciftleri}
+
+    resmi = {c for c in model_ciftleri if cift_kaynagi.get(c) == "KATALOG"}
+    gozlemlenen = {c for c in model_ciftleri if cift_kaynagi.get(c) == "GOZLEMLENEN"}
+    tanimsiz = model_ciftleri - resmi - gozlemlenen
+
+    yaz(f"Resmi katalogdaki cift sayisi   : {len(katalog_ciftleri):,}")
     yaz(f"Modelin uretebildigi cift sayisi: {len(model_ciftleri):,}")
-    yaz(f"Katalog DISI cift sayisi        : {len(katalog_disi)}")
-    if not katalog_disi:
-        yaz("[OK] DOGRULANDI: Model katalog disina cikamaz.")
+    yaz(f"   - resmi katalogdan           : {len(resmi):,}")
+    yaz(f"   - veriden gozlemlenen        : {len(gozlemlenen):,}")
+    yaz(f"   - tanimsiz (olmamali)        : {len(tanimsiz):,}")
+
+    if not tanimsiz:
+        yaz("[OK] DOGRULANDI: Model genisletilmis katalog disina cikamaz.")
         yaz("     Sebep mimari: siniflandirici, cikti olarak yalnizca egitimde")
         yaz("     gordugu siniflardan birini verebilir. Metin ureten bir model")
         yaz("     degil ki uydurma bir kombinasyon yazabilsin.")
     else:
-        yaz("[!] UYARI - katalog disi ciftler bulundu:")
-        for cift in sorted(katalog_disi)[:20]:
+        yaz("[!] UYARI - tanimsiz ciftler bulundu:")
+        for cift in sorted(tanimsiz)[:20]:
             yaz(f"      {cift}")
-        yaz("    -> Asama 02'de KATALOG_DISI_SATIRLARI_AT ayarini kontrol edin.")
+
+    if gozlemlenen:
+        yaz("")
+        yaz("NOT: Gozlemlenen ciftler resmi katalogda YOK; sahada duzenli")
+        yaz("kullanildiklari icin kabul edildiler. Arayuz bunlari ayri rozetle")
+        yaz("gosterir. Kati kisite donmek icin: config.py icinde")
+        yaz("KATALOG_DISI_SATIRLARI_AT = True yapip 02 ve 03'u yeniden calistirin.")
+        yaz("En sik gozlemlenen ciftlerden ornekler:")
+        for cift in sorted(gozlemlenen)[:10]:
+            yaz(f"      {cift}")
 
     # =========================================== 6) KARISIKLIK ANALIZI
     ortak.alt_baslik("EN COK KARISAN KATEGORI CIFTLERI")

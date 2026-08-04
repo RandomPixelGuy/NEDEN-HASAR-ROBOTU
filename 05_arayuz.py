@@ -131,13 +131,22 @@ def sekme_onerici():
     # --- adaylar ---
     st.subheader("Onerilen kodlar")
 
+    gozlemlenen_var = False
+
     for aday in adaylar:
         simge, etiket = guc_rengi(aday["nisbi_guc"])
+
+        # Cift resmi katalogda mi, yoksa sadece sahada mi gorulmus?
+        rozet = ""
+        if aday.get("kaynak") == "GOZLEMLENEN":
+            rozet = "  ·  ※"
+            gozlemlenen_var = True
+
         kutu_sol, kutu_sag = st.columns([5, 1])
 
         with kutu_sol:
             secildi = st.button(
-                f"{simge}  {aday['neden']}  →  {aday['hasar']}",
+                f"{simge}  {aday['neden']}  →  {aday['hasar']}{rozet}",
                 key=f"aday_{aday['sira']}",
                 use_container_width=True,
             )
@@ -167,6 +176,13 @@ def sekme_onerici():
                 f"Hasar: **{aday['hasar']}**"
             )
 
+    if gozlemlenen_var:
+        st.caption(
+            "※ = Bu eslesme resmi katalogda yer almiyor, ancak sahada duzenli "
+            "olarak bu sekilde girilmis. Mantikli bir eslesme oldugu icin "
+            "oneriliyor. Kullanmadan once teyit etmeniz onerilir."
+        )
+
     # --- hicbiri uymuyorsa ---
     st.divider()
     with st.expander("Hicbiri uymuyor mu?"):
@@ -192,15 +208,72 @@ def sekme_onerici():
                 st.error("Hem Neden hem Hasar secilmeli.")
 
     # --- seffaflik ---
-    with st.expander("Model ne gordu?"):
-        st.write("Modele giden metin (temizlenmis hali):")
-        st.code(bilgi["islenmis_metin"] or "(bos)")
-        st.write(f"Degerlendirilen aday sayisi: **{bilgi['aday_havuzu']}**")
+    duzeltmeler = bilgi.get("duzeltmeler", [])
+    baslik = "Model ne gordu?"
+    if duzeltmeler:
+        baslik += f"   ({len(duzeltmeler)} kelime duzeltildi)"
+
+    with st.expander(baslik):
+        # 1. adim: ham metin
+        st.write("**1. Yazdiginiz metin**")
+        st.code(aciklama)
+
+        # 2. adim: temizlik
+        st.write("**2. Temizlik sonrasi**")
         st.caption(
-            "Metinden silinen kelimeler 'Kelime yonetimi' sekmesinden "
-            "duzenlenebilir. Bir kelimenin silinmemesi gerektigini "
-            "dusunuyorsaniz orada korunan listesine ekleyin."
+            "Dolgu kelimeleri atildi, sayilar sadelestirildi, noktalama "
+            "temizlendi. Bu listeler 'Kelime yonetimi' sekmesinden "
+            "duzenlenebilir."
         )
+        st.code(bilgi.get("temizlenmis_metin") or "(bos)")
+
+        # 3. adim: yazim duzeltme
+        st.write("**3. Yazim duzeltme (autocorrect)**")
+        if duzeltmeler:
+            st.caption(
+                "Bir duzeltmenin uygulanmasi icin UC KOSUL birden saglanir: "
+                "(1) kaynak kelime corpusta nadir olmali, (2) hedef ondan en "
+                "az 10 kat sik olmali, (3) hata klavye geometrisiyle "
+                "aciklanabilmeli. Ucuncu kosul 'temas -> teias' gibi veri "
+                "bozan duzeltmeleri engeller: Turkce Q klavyede m ile i "
+                "arasindaki mesafe 3.7 tus, parmak kaymasiyla aciklanamaz."
+            )
+            st.dataframe(
+                pd.DataFrame([
+                    {"Yazilan": d["eski"], "Duzeltildi": d["yeni"],
+                     "Sebep": d["sebep"]}
+                    for d in duzeltmeler
+                ]),
+                use_container_width=True,
+                hide_index=True,
+            )
+            st.caption(
+                "Yanlis bir duzeltme mi var? O kelimeyi 'Kelime yonetimi' → "
+                "'Korunan kelimeler' listesine ekleyin; bir daha dokunulmaz."
+            )
+        else:
+            st.caption("Duzeltilecek kelime bulunmadi.")
+
+        # 4. adim: modele giden metin
+        st.write("**4. Modele giden metin**")
+        st.code(bilgi["islenmis_metin"] or "(bos)")
+
+        st.divider()
+        st.write("**5. Karari veren katman**")
+        if bilgi.get("semantik_tetiklendi"):
+            st.info(
+                f"**{bilgi['katman']}** — birinci katmanin (SGD) guveni "
+                f"dusuktu ({bilgi.get('tetik_nisbi_guc', 0):.1f}x), bu yuzden "
+                "semantik katman devreye girdi. Ikinci katman kod adlarinin "
+                "ANLAMINA bakarak eslestirme yapar; egitim verisinde hic "
+                "gorulmemis ifadeler icin tek sanstir."
+            )
+        else:
+            st.success(
+                f"**{bilgi['katman']}** — birinci katman yeterince emindi, "
+                "ikinci katman hic calistirilmadi."
+            )
+        st.write(f"Degerlendirilen aday sayisi: **{bilgi['aday_havuzu']}**")
 
 
 @st.cache_data(show_spinner=False)
@@ -210,6 +283,19 @@ def siparis_tipleri_getir():
         return sorted(kisit.get("tipe_gore_ciftler", {}).keys())
     except FileNotFoundError:
         return []
+
+
+@st.cache_data(show_spinner=False)
+def cift_kaynak_sayimi():
+    """Kac cift resmi katalogdan, kac tanesi veriden gozlemlendi?"""
+    try:
+        kaynaklar = ortak.nesne_yukle(config.CIKTI_KLASORU / "cift_kaynagi.pkl")
+    except FileNotFoundError:
+        return {}
+    sayim = {}
+    for deger in kaynaklar.values():
+        sayim[deger] = sayim.get(deger, 0) + 1
+    return sayim
 
 
 @st.cache_data(show_spinner=False)
@@ -363,7 +449,18 @@ def sekme_kelimeler():
         value="5105TM belediye kablo hasari tamir edildi enerji verildi",
     )
     if deneme:
-        st.code(ortak.metin_temizle(deneme) or "(temizlik sonrasi bos kaldi)")
+        temiz = ortak.metin_temizle(deneme)
+        st.write("Temizlik sonrasi:")
+        st.code(temiz or "(temizlik sonrasi bos kaldi)")
+
+        motor_durumu = motor.motoru_yukle()
+        if motor_durumu.duzeltici is not None:
+            duzeltilmis, degisiklikler = motor_durumu.duzeltici.duzelt_metin(temiz)
+            st.write("Yazim duzeltme sonrasi:")
+            st.code(duzeltilmis or "(bos)")
+            if degisiklikler:
+                st.caption("Duzeltilenler: " + ", ".join(
+                    f"{d['eski']} → {d['yeni']}" for d in degisiklikler))
 
 
 def _yeniden_egitim_notu():
@@ -465,10 +562,50 @@ def main():
     st.sidebar.write(f"Aday havuzu: **{len(neden_listesi_getir())}** Neden")
     st.sidebar.write(f"**{len(hasar_listesi_getir())}** Hasar")
     st.sidebar.write(f"Kesif orani: **%{100*config.KESIF_ORANI:.0f}**")
+
+    kaynak_sayim = cift_kaynak_sayimi()
+    if kaynak_sayim:
+        st.sidebar.divider()
+        st.sidebar.write("**Cift kaynagi**")
+        st.sidebar.write(f"Resmi katalog: **{kaynak_sayim.get('KATALOG', 0)}**")
+        st.sidebar.write(f"Gozlemlenen (※): **{kaynak_sayim.get('GOZLEMLENEN', 0)}**")
+        st.sidebar.caption(
+            "Gozlemlenen ciftler resmi katalogda yok ama sahada duzenli "
+            "kullaniliyor. Kati katalog kisitina donmek icin config.py'de "
+            "KATALOG_DISI_SATIRLARI_AT = True yapip 02 ve 03'u yeniden calistirin."
+        )
     st.sidebar.caption(
         "Kesif orani, sistemin kendi onerilerini dogrulayan bir dongude "
         "sikismasini onler. Kapatmayin."
     )
+    motor_durumu = motor.motoru_yukle()
+    if motor_durumu.duzeltici is not None:
+        ozet = motor_durumu.duzeltici.ozet()
+        st.sidebar.divider()
+        st.sidebar.write("**Yazim duzeltme**")
+        st.sidebar.write(f"Sozluk: **{ozet['sozluk_boyutu']:,}** kelime")
+        st.sidebar.caption(
+            "Sozluk verinin kendisinden uretildi, TDK'dan degil - saha "
+            "kisaltmalari (tee412, ybh, nt) bozulmasin diye."
+        )
+
+    if getattr(config, "SEMANTIK_KATMAN_AKTIF", False):
+        st.sidebar.divider()
+        st.sidebar.write("**Kaskad (2. katman)**")
+        if motor_durumu.semantik is not None and motor_durumu.semantik.hazir:
+            st.sidebar.write(
+                f"Tetik esigi: **{config.SEMANTIK_TETIK_NISBI_GUC:.0f}x**")
+            st.sidebar.caption(
+                "Birinci katmanin nisbi gucu bu esigin altina duserse "
+                "semantik katman devreye girer. Vakalarin cogunda "
+                "calismaz - o yuzden hizlidir."
+            )
+        else:
+            st.sidebar.warning(
+                "Semantik katman acik ama hazir degil. "
+                "`python 07_semantik_hazirla.py` calistirin."
+            )
+
     if st.sidebar.button("Modeli yeniden yukle"):
         st.cache_resource.clear()
         st.cache_data.clear()

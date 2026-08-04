@@ -47,7 +47,14 @@ def main():
         adaylar, bilgi = motor.tahmin_et(metin, kesif_uygula=False)
         print("-" * 74)
         print(f"ACIKLAMA  : {metin}")
+        if bilgi.get("duzeltmeler"):
+            print("DUZELTILDI :", ", ".join(
+                f"{d['eski']} -> {d['yeni']} ({d['sebep']})"
+                for d in bilgi["duzeltmeler"]))
         print(f"MODEL GORDU: {bilgi['islenmis_metin']}")
+        if bilgi.get("semantik_tetiklendi"):
+            print(f"KATMAN     : {bilgi['katman']}  (guven dusuktu, ikinci "
+                  f"katman devreye girdi)")
         if not adaylar:
             print("   (guven esigini gecen aday yok - aciklama cok kisa olabilir)")
             continue

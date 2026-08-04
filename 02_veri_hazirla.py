@@ -35,6 +35,7 @@ CALISTIRMA
 import pandas as pd
 
 import config
+import duzeltme
 import ortak
 
 ortak.konsolu_hazirla()
@@ -163,10 +164,93 @@ def main():
         yaz(f"    ({len(ozet):,} farkli cift) - gozle inceleyin, cogu yazim")
         yaz("    farki veya artik kullanilmayan eski kod olabilir.")
 
+    # ------------------------------------------------------------------
+    # GENISLETILMIS KATALOG
+    # Katalog tum sirketleri kapsamiyor. Katalogda olmayan ama sahada
+    # duzenli kullanilan ciftleri atmak yerine "GOZLEMLENEN" olarak
+    # isaretleyip kabul ediyoruz. Arayuz bunlari ayri rozetle gosterir.
+    # Geri almak icin: config.KATALOG_DISI_SATIRLARI_AT = True
+    # ------------------------------------------------------------------
+    gozlemlenen_ciftler = set()
+
     if config.KATALOG_DISI_SATIRLARI_AT:
         onceki = len(df)
         df = df[df["Katalog_Durumu"] != "KATALOG_DISI"]
         yaz(f"    Katalog disi satirlar egitimden cikarildi: {onceki - len(df):,}")
+        yaz("    (KATALOG_DISI_SATIRLARI_AT = True - kati katalog kisiti)")
+    else:
+        yaz("")
+        yaz("    KATALOG_DISI_SATIRLARI_AT = False")
+        yaz("    -> Katalog disi ciftler atilmiyor, degerlendiriliyor.")
+
+        disi = df[df["Katalog_Durumu"] == "KATALOG_DISI"]
+        if len(disi) > 0:
+            cift_sayim = disi.groupby(["Neden", "Hasar"]).size()
+
+            # --- cogunluk yonune cevirme --------------------------------
+            # Ayni ikili hem (A,B) hem (B,A) olarak goruluyorsa, hangisi
+            # daha sik yazilmissa dogru yon odur; digeri ona cevrilir.
+            yon_haritasi = {}
+            if config.GOZLEMLENEN_COGUNLUK_YONUNE_CEVIR:
+                gorulen = dict(cift_sayim)
+                for (a, b), adet in gorulen.items():
+                    ters_adet = gorulen.get((b, a), 0)
+                    if ters_adet > adet:
+                        yon_haritasi[(a, b)] = (b, a)   # azinlik -> cogunluk
+
+                if yon_haritasi:
+                    yaz(f"    Iki yonde de gorulen cift: {len(yon_haritasi)} adet")
+                    yaz("    Azinlik yonu cogunluk yonune cevrildi. Ornekler:")
+                    for (a, b), (c, d) in list(yon_haritasi.items())[:5]:
+                        yaz(f"       {a} || {b}   ->   {c} || {d}")
+
+                    maske = df["Katalog_Durumu"] == "KATALOG_DISI"
+                    ciftler_seri = list(zip(df["Neden"], df["Hasar"]))
+                    yeni_neden, yeni_hasar = [], []
+                    for (n, h), disi_mi in zip(ciftler_seri, maske):
+                        if disi_mi and (n, h) in yon_haritasi:
+                            n, h = yon_haritasi[(n, h)]
+                        yeni_neden.append(n)
+                        yeni_hasar.append(h)
+                    df["Neden"] = yeni_neden
+                    df["Hasar"] = yeni_hasar
+
+                    disi = df[df["Katalog_Durumu"] == "KATALOG_DISI"]
+                    cift_sayim = disi.groupby(["Neden", "Hasar"]).size()
+
+            # --- yeterince sik gecen ciftleri kabul et -------------------
+            kabul = cift_sayim[cift_sayim >= config.GOZLEMLENEN_MIN_ORNEK]
+            gozlemlenen_ciftler = set(kabul.index)
+
+            yaz(f"    Katalog disi farkli cift sayisi : {len(cift_sayim):,}")
+            yaz(f"    Kabul esigi                     : en az "
+                f"{config.GOZLEMLENEN_MIN_ORNEK} ornek")
+            yaz(f"    GOZLEMLENEN olarak kabul edilen : {len(gozlemlenen_ciftler):,} cift")
+            yaz(f"    Kurtarilan satir sayisi         : {int(kabul.sum()):,}")
+
+            if gozlemlenen_ciftler:
+                yaz("    En sik gozlemlenen ciftler:")
+                for (n, h), adet in kabul.sort_values(ascending=False).head(8).items():
+                    yaz(f"       {adet:>8,}  {n} || {h}")
+
+            # Esigi gecemeyenler yine atilir (veri girisi hatasi olabilir)
+            kabul_edilen_maske = (
+                (df["Katalog_Durumu"] != "KATALOG_DISI")
+                | df.set_index(["Neden", "Hasar"]).index.isin(gozlemlenen_ciftler)
+            )
+            onceki = len(df)
+            df = df[kabul_edilen_maske]
+            yaz(f"    Esigi gecemeyip atilan satir    : {onceki - len(df):,}")
+
+            df.loc[df["Katalog_Durumu"] == "KATALOG_DISI", "Katalog_Durumu"] = "GOZLEMLENEN"
+
+    # Genisletilmis katalogu kaydet: her cift icin kaynagi (KATALOG / GOZLEMLENEN)
+    cift_kaynagi = {f"{n} || {h}": "KATALOG" for n, h in gecerli_ciftler}
+    for n, h in gozlemlenen_ciftler:
+        cift_kaynagi.setdefault(f"{n} || {h}", "GOZLEMLENEN")
+    ortak.nesne_kaydet(cift_kaynagi, config.CIKTI_KLASORU / "cift_kaynagi.pkl")
+    yaz(f"    Genisletilmis katalog: {len(cift_kaynagi):,} cift "
+        f"({len(gozlemlenen_ciftler):,} tanesi gozlemlenen)")
 
     if not config.KATALOG_ILE_TAKAS_DUZELT:
         # Kullanici duzeltmeyi kapatmissa ham degerleri geri koy
@@ -232,10 +316,71 @@ def main():
     yaz(f"Yazim duzeltme sayisi  : {len(yazim)}   ({config.YAZIM_DUZELTME_DOSYASI.name})")
     yaz("Bu listeleri duzenlemek icin: python 06_kelime_yonetimi.py")
 
+    # --- GECIS 1: standart temizlik ---
     df["Aciklama_Islenmis"] = [
         ortak.metin_temizle(m, elenen, korunan, yazim)
         for m in df["Aciklama"]
     ]
+
+    # --- GECIS 2: yazim duzeltme (autocorrect) ---
+    # Sozluk verinin kendisinden uretilir, bu yuzden once temizlik yapilip
+    # sonra kelime frekanslari sayilir, sonra duzeltme uygulanir.
+    if config.AUTOCORRECT_AKTIF:
+        ortak.alt_baslik("YAZIM DUZELTME (AUTOCORRECT)")
+        yaz("Sozluk TDK'dan degil, VERININ KENDISINDEN uretiliyor.")
+        yaz("Sebep: saha metninin buyuk kismi TDK'da olmayan kisaltmalar")
+        yaz("(tee412, ybh, nt, sdk) - genel sozluk bunlari bozardi.")
+
+        frekanslar = duzeltme.token_frekanslari_hesapla(df["Aciklama_Islenmis"])
+        yaz(f"Corpustaki farkli kelime sayisi : {len(frekanslar):,}")
+
+        duzeltici = duzeltme.Duzeltici(
+            min_kelime_uzunlugu=config.AUTOCORRECT_MIN_KELIME_UZUNLUGU,
+            min_aday_frekansi=config.AUTOCORRECT_MIN_ADAY_FREKANSI,
+            koruma_frekansi=config.AUTOCORRECT_KORUMA_FREKANSI,
+            min_frekans_orani=config.AUTOCORRECT_MIN_FREKANS_ORANI,
+            spatial_esik=config.AUTOCORRECT_SPATIAL_ESIK,
+            spatial_zorunlu=config.AUTOCORRECT_SPATIAL_ZORUNLU,
+            katlama_korumayi_asar=config.AUTOCORRECT_KATLAMA_KORUMAYI_ASAR,
+        ).sozluk_kur(frekanslar, korunan)
+
+        ozet = duzeltici.ozet()
+        yaz(f"Sozluk boyutu                   : {ozet['sozluk_boyutu']:,}")
+        yaz(f"KORUMALI kelime (dokunulmaz)    : {ozet['korumali_kelime']:,}")
+        yaz(f"   (corpusta en az {config.AUTOCORRECT_KORUMA_FREKANSI} kez gecenler)")
+        yaz(f"Duzeltme hedefi olabilecek      : {ozet['hedef_olabilecek']:,}")
+        yaz(f"Spatial model zorunlu           : {ozet['spatial_zorunlu']}")
+        yaz("")
+        yaz("Bir duzeltmenin uygulanmasi icin UC KOSUL birden saglanmali:")
+        yaz(f"   1. kaynak kelime {config.AUTOCORRECT_KORUMA_FREKANSI} kezden az gecmis olmali")
+        yaz(f"   2. hedef, kaynaktan en az {config.AUTOCORRECT_MIN_FREKANS_ORANI:.0f} kat sik olmali")
+        yaz("   3. hata klavye geometrisiyle aciklanabilmeli")
+
+        duzeltilmis, tum_degisiklikler = [], []
+        for metin in df["Aciklama_Islenmis"]:
+            yeni_metin, degisiklikler = duzeltici.duzelt_metin(metin)
+            duzeltilmis.append(yeni_metin)
+            tum_degisiklikler.extend(degisiklikler)
+        df["Aciklama_Islenmis"] = duzeltilmis
+
+        yaz(f"Toplam duzeltilen kelime        : {len(tum_degisiklikler):,}")
+        if tum_degisiklikler:
+            sayim = pd.DataFrame(tum_degisiklikler).value_counts().reset_index(
+                name="Adet").sort_values("Adet", ascending=False)
+            yaz("\nEn sik yapilan duzeltmeler:")
+            for _, satir in sayim.head(15).iterrows():
+                yaz(f"   {satir['Adet']:>7,}  {satir['eski']:<22} -> "
+                    f"{satir['yeni']:<22} ({satir['sebep']})")
+            ortak.tablo_yaz(sayim, config.DUZELTME_RAPORU)
+            yaz(f"\nTam liste: {config.DUZELTME_RAPORU}")
+            yaz("Bu dosyayi gozle inceleyin: yanlis bir duzeltme gorurseniz")
+            yaz("o kelimeyi KORUNAN listesine ekleyin, bir daha dokunulmaz.")
+
+        # Tahmin aninda AYNI duzelticinin kullanilmasi sart, kaydediyoruz
+        ortak.nesne_kaydet(duzeltici, config.DUZELTICI_DOSYASI)
+        yaz(f"Duzeltici kaydedildi: {config.DUZELTICI_DOSYASI}")
+    else:
+        yaz("\nAutocorrect kapali (config.AUTOCORRECT_AKTIF = False).")
 
     onceki = len(df)
     kelime_sayisi = df["Aciklama_Islenmis"].str.split().str.len().fillna(0)

@@ -43,7 +43,9 @@ import random
 import numpy as np
 
 import config
+import duzeltme
 import ortak
+import semantik
 
 ortak.konsolu_hazirla()
 
@@ -58,6 +60,9 @@ class _MotorDurumu:
         self.korunan = None
         self.yazim = None
         self.kisit = None
+        self.cift_kaynagi = {}
+        self.duzeltici = None
+        self.semantik = None
         self.rastgele = random.Random()
 
     def hazir_mi(self):
@@ -76,6 +81,18 @@ class _MotorDurumu:
             self.kisit = ortak.nesne_yukle(config.KATALOG_CIKTI)
         except FileNotFoundError:
             self.kisit = None
+        # Her ciftin kaynagi: "KATALOG" (resmi) veya "GOZLEMLENEN" (veriden)
+        try:
+            self.cift_kaynagi = ortak.nesne_yukle(
+                config.CIKTI_KLASORU / "cift_kaynagi.pkl")
+        except FileNotFoundError:
+            self.cift_kaynagi = {}
+        # Egitimde kullanilan duzeltici. Tahmin aninda AYNISI kullanilmali,
+        # yoksa model egitimde gordugunden farkli bir metin gorur.
+        self.duzeltici = (duzeltme.duzeltici_yukle(config.DUZELTICI_DOSYASI)
+                          if config.AUTOCORRECT_AKTIF else None)
+        # Ikinci katman (kaskad). Yoksa None kalir, sistem tek katmanla calisir.
+        self.semantik = semantik.katman_yukle()
 
 
 _MOTOR = _MotorDurumu()
@@ -96,6 +113,8 @@ def kelime_listelerini_tazele():
     _MOTOR.elenen = ortak.elenen_kelimeleri_oku()
     _MOTOR.korunan = ortak.korunan_kelimeleri_oku()
     _MOTOR.yazim = ortak.yazim_duzeltmeleri_oku()
+    if _MOTOR.duzeltici is not None:
+        _MOTOR.duzeltici.korunan = _MOTOR.korunan
 
 
 def tahmin_et(aciklama, kac_aday=None, min_guven=None,
@@ -127,17 +146,27 @@ def tahmin_et(aciklama, kac_aday=None, min_guven=None,
     kac_aday = kac_aday or config.VARSAYILAN_ADAY_SAYISI
     min_guven = config.MIN_GUVEN_ESIGI if min_guven is None else min_guven
 
-    bilgi = {"islenmis_metin": "", "kesif_modu": False, "aday_havuzu": 0,
-             "en_yuksek_guven": 0.0, "en_yuksek_nisbi_guc": 0.0,
-             "zayif_sinyal": True}
+    bilgi = {"islenmis_metin": "", "temizlenmis_metin": "", "duzeltmeler": [],
+             "kesif_modu": False, "aday_havuzu": 0, "en_yuksek_guven": 0.0,
+             "en_yuksek_nisbi_guc": 0.0, "zayif_sinyal": True,
+             "katman": "SGD", "semantik_tetiklendi": False}
 
     if not aciklama or not str(aciklama).strip():
         return [], bilgi
 
     # --- metni modelin gordugu hale getir (egitimdekiyle AYNI islem) ---
-    islenmis = ortak.metin_temizle(
+    temizlenmis = ortak.metin_temizle(
         aciklama, _MOTOR.elenen, _MOTOR.korunan, _MOTOR.yazim
     )
+    bilgi["temizlenmis_metin"] = temizlenmis
+
+    # Yazim duzeltme - egitimdekiyle BIREBIR ayni duzeltici
+    if _MOTOR.duzeltici is not None:
+        islenmis, duzeltmeler = _MOTOR.duzeltici.duzelt_metin(temizlenmis)
+        bilgi["duzeltmeler"] = duzeltmeler
+    else:
+        islenmis, bilgi["duzeltmeler"] = temizlenmis, []
+
     bilgi["islenmis_metin"] = islenmis
     if not islenmis.strip():
         return [], bilgi
@@ -169,6 +198,32 @@ def tahmin_et(aciklama, kac_aday=None, min_guven=None,
         bilgi["aday_havuzu"] = len(siniflar)
 
     # --- en iyi adaylari sec ---
+    # ------------------------------------------------------------------
+    # KASKAD: birinci katmanin guveni dusukse ikinci katman devreye girer
+    # ------------------------------------------------------------------
+    bilgi["katman"] = "SGD"
+    if (_MOTOR.semantik is not None
+            and getattr(_MOTOR.semantik, "hazir", False)
+            and config.SEMANTIK_KATMAN_AKTIF):
+        # Nisbi guc: olasiligi rastgele seviyesine bolerek olcuyoruz
+        sinif_sayisi_gecici = max(1, bilgi["aday_havuzu"])
+        en_yuksek_nisbi = float(olasiliklar.max()) * sinif_sayisi_gecici
+
+        if en_yuksek_nisbi < config.SEMANTIK_TETIK_NISBI_GUC:
+            # Semantik katman islenmis metni degil HAM metni gorur:
+            # dolgu kelimeleri de anlam tasir, gomme modeli onlardan
+            # yararlanir (SGD'nin aksine).
+            sem_etiketler, sem_skorlar = _MOTOR.semantik.skorla(aciklama)
+            if sem_skorlar is not None:
+                olasiliklar = semantik.skorlari_birlestir(
+                    siniflar, olasiliklar,
+                    sem_etiketler, sem_skorlar,
+                    config.SEMANTIK_AGIRLIK,
+                )
+                bilgi["katman"] = "SGD + SEMANTIK"
+                bilgi["semantik_tetiklendi"] = True
+                bilgi["tetik_nisbi_guc"] = en_yuksek_nisbi
+
     kac = min(kac_aday, len(siniflar))
     en_iyi = np.argsort(-olasiliklar)[:kac]
 
@@ -194,6 +249,9 @@ def tahmin_et(aciklama, kac_aday=None, min_guven=None,
             "hasar": hasar,
             "guven": guven,
             "nisbi_guc": guven * sinif_sayisi,
+            # "KATALOG"    -> resmi katalogda var
+            # "GOZLEMLENEN"-> katalogda yok, sahada duzenli kullanilmis
+            "kaynak": _MOTOR.cift_kaynagi.get(etiket, "KATALOG"),
         })
 
     if adaylar:
