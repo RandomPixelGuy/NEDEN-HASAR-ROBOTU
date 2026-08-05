@@ -90,7 +90,20 @@ def main():
         yaz(f"Bos Neden/Hasar iceren satir atildi : {onceki - len(kat):,}")
 
     # ------------------------------------------------------ tekrarlari at
-    kat_tekil = kat.drop_duplicates(subset=["Neden", "Hasar"]).reset_index(drop=True)
+    # Ayni Neden-Hasar cifti farkli katalog turu veya kod aciklamasi
+    # altinda bulunabilir. Bu nedenle yalnizca Neden-Hasar'a gore
+    # tekillestirmek hiyerarsi bilgisini kaybettirir.
+    tekillik_sutunlari = [
+        sutun
+        for sutun in ("Katalog_Turu", "Siparis_Tipi", "Neden", "Hasar")
+        if sutun in kat.columns
+    ]
+
+    kat_tekil = (
+        kat.drop_duplicates(subset=tekillik_sutunlari)
+        .reset_index(drop=True)
+    )
+
     yaz(f"Tekrar eden satir  : {len(kat) - len(kat_tekil):,}")
 
     kat_tekil["Cift"] = kat_tekil["Neden"] + " || " + kat_tekil["Hasar"]
@@ -142,9 +155,12 @@ def main():
 
     # ------------------------------------------------------------ kaydet
     kisit = {
-        "ciftler": ciftler,                     # gevsek normalize kume
-        "ciftler_siki": {                       # siki anahtar -> gosterim
-            (ortak.kod_siki_anahtar(n), ortak.kod_siki_anahtar(h)): (n, h)
+        "ciftler": ciftler,
+        "ciftler_siki": {
+            (
+                ortak.kod_siki_anahtar(n),
+                ortak.kod_siki_anahtar(h),
+            ): (n, h)
             for n, h in ciftler
         },
         "belirsiz_ciftler": belirsiz,
@@ -152,22 +168,82 @@ def main():
         "hasarlar": sorted(kat_tekil["Hasar"].unique()),
         "tablo": kat_tekil,
     }
+
+    # ------------------------------------------------ hiyerarsik aday havuzlari
+
+    # Eski sistemle uyumluluk:
+    # Yalnizca kod aciklamasina gore izinli ciftler.
     if "Siparis_Tipi" in kat_tekil.columns:
+        tip_dolu = kat_tekil[
+            kat_tekil["Siparis_Tipi"] != ""
+        ]
+
         kisit["tipe_gore_ciftler"] = {
             tip: set(zip(alt["Neden"], alt["Hasar"]))
-            for tip, alt in kat_tekil.groupby("Siparis_Tipi")
+            for tip, alt in tip_dolu.groupby("Siparis_Tipi")
         }
 
+    # Yeni sistem:
+    # Katalog turu + kod aciklamasi birlikte kullanilir.
+    if (
+        "Katalog_Turu" in kat_tekil.columns
+        and "Siparis_Tipi" in kat_tekil.columns
+    ):
+        hiyerarsi = kat_tekil[
+            (kat_tekil["Katalog_Turu"] != "")
+            & (kat_tekil["Siparis_Tipi"] != "")
+        ].copy()
+
+        # (Katalog turu, kod aciklamasi)
+        # -> izinli neden-hasar ciftleri
+        kisit["tur_ve_tipe_gore_ciftler"] = {
+            (katalog_turu, siparis_tipi): set(
+                zip(alt["Neden"], alt["Hasar"])
+            )
+            for (katalog_turu, siparis_tipi), alt
+            in hiyerarsi.groupby(
+                ["Katalog_Turu", "Siparis_Tipi"]
+            )
+        }
+
+        # Arayuzde ilk secim icin katalog turleri
+        kisit["katalog_turleri"] = sorted(
+            hiyerarsi["Katalog_Turu"].unique()
+        )
+
+        # Bir katalog turu secildiginde yalnizca ona ait
+        # kod aciklamalarini gostermek icin
+        kisit["katalog_turune_gore_tipler"] = {
+            katalog_turu: sorted(
+                alt["Siparis_Tipi"].unique()
+            )
+            for katalog_turu, alt
+            in hiyerarsi.groupby("Katalog_Turu")
+        }
+
+    # Kaydetme islemleri her durumda calismali.
     ortak.nesne_kaydet(kisit, config.KATALOG_CIKTI)
-    ortak.tablo_yaz(kat_tekil.drop(columns=["Cift"]), config.KATALOG_EXCEL)
+    ortak.tablo_yaz(
+        kat_tekil.drop(columns=["Cift"]),
+        config.KATALOG_EXCEL,
+    )
 
     ortak.alt_baslik("KAYDEDILDI")
-    yaz(f"   {config.KATALOG_CIKTI}   (sonraki asamalar okur)")
-    yaz(f"   {config.KATALOG_EXCEL}   (gozle inceleyin)")
+    yaz(
+        f"   {config.KATALOG_CIKTI}   "
+        "(sonraki asamalar okur)"
+    )
+    yaz(
+        f"   {config.KATALOG_EXCEL}   "
+        "(gozle inceleyin)"
+    )
     yaz("")
     yaz("SIRADAKI ADIM: python 02_veri_hazirla.py")
 
-    ortak.rapor_yaz(config.CIKTI_KLASORU / "01_katalog_raporu.txt", rapor)
+    ortak.rapor_yaz(
+        config.CIKTI_KLASORU / "01_katalog_raporu.txt",
+        rapor,
+    )
 
 
 if __name__ == "__main__":

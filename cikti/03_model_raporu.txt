@@ -1,0 +1,107 @@
+Egitim verisi : 1,395 satir
+Hedef sinif   : 16 Neden-Hasar cifti
+Bolme yontemi : tabakali (stratify) - sinif oranlari korundu
+Egitim: 1,116   Test: 279
+TF-IDF her kelimeye bir agirlik verir: bir kayitta gecen ama tum
+kayitlarda yaygin olmayan kelimeler yuksek puan alir. Yani 'ariza'
+gibi her yerde gecen kelime otomatik olarak dusuk agirlik alir.
+Toplam ozellik boyutu : 747 terim
+Kelime n-gram araligi : (1, 2)
+Secilen model turu: sgd   (config.MODEL_TURU)
+class_weight=balanced: dengesiz siniflarda modelin
+'hep en siki soyle' tembelligine kacmasini onler.
+SGDClassifier: cok hizli, siralamasi iyi. ANCAK urettigi mutlak
+olasiliklar kalibre degildir - arayuz bu yuzden yuzde yerine
+'rastgeleden kac kat iyi' olcusunu (nisbi guc) gosterir.
+Egitim tamamlandi. Ogrenilen sinif sayisi: 16
+   Top-1    dogruluk : %89.61  (ilk oneri dogru)
+   Top-3    dogruluk : %97.85
+   Top-5    dogruluk : %99.28  <-- URUN ICIN ASIL METRIK
+
+Top-K neden onemli: ekranda K aday gosteriyoruz, dogru cevabin
+o listede olmasi calisanin isini gormesi icin yeterli.
+Resmi katalogdaki cift sayisi   : 897
+Modelin uretebildigi cift sayisi: 16
+   - resmi katalogdan           : 14
+   - veriden gozlemlenen        : 2
+   - tanimsiz (olmamali)        : 0
+[OK] DOGRULANDI: Model genisletilmis katalog disina cikamaz.
+     Sebep mimari: siniflandirici, cikti olarak yalnizca egitimde
+     gordugu siniflardan birini verebilir. Metin ureten bir model
+     degil ki uydurma bir kombinasyon yazabilsin.
+
+NOT: Gozlemlenen ciftler resmi katalogda YOK; sahada duzenli
+kullanildiklari icin kabul edildiler. Arayuz bunlari ayri rozetle
+gosterir. Kati kisite donmek icin: config.py icinde
+KATALOG_DISI_SATIRLARI_AT = True yapip 02 ve 03'u yeniden calistirin.
+En sik gozlemlenen ciftlerden ornekler:
+      BAKİM IHTİYACİ || AYDINLATMA BAKIMI
+      TEİAŞ || TEİAŞ - BAKIM
+Bu tablo modelin zayifligini degil, TAKSONOMININ zayifligini gosterir.
+Surekli birbirine karisan iki kod, sahada da ayrilmiyor demektir.
+Ekiple kategori birlestirme tartismasinda bu liste veri kanitidir.
+
+       3x  TESIS ÇALIŞMASI || TESIS
+          ->  HIZMET ALIM ÇALIŞMASI || YG-HIZMET ALIM ÇALIŞMALARI
+       3x  TESIS ÇALIŞMASI || TESIS
+          ->  HIZMET ALIM ÇALIŞMASI || TESIS
+       2x  HIZMET ALIM ÇALIŞMASI || AG-HIZMET ALIM ÇALIŞMALARI
+          ->  TESIS ÇALIŞMASI || TESIS
+       2x  HIZMET ALIM ÇALIŞMASI || TESIS
+          ->  TESIS ÇALIŞMASI || TESIS
+       2x  TESIS ÇALIŞMASI || TESIS
+          ->  HIZMET ALIM ÇALIŞMASI || AG-HIZMET ALIM ÇALIŞMALARI
+       2x  SCADA || SCADA İLK DEVREYE ALMA/KONTROL İŞLEMLERI
+          ->  SCADA || SCADA VEYA HABERLEŞME ARIZALARI
+       2x  BESLEME REJIMI || MANEVRA
+          ->  ARIZA MANEVRASI || MANEVRA
+       2x  TESIS ÇALIŞMASI || TESIS
+          ->  3. ŞAHIS PLANLI KESINTI || 3. ŞAHIS
+       2x  HIZMET ALIM ÇALIŞMASI || YG-HIZMET ALIM ÇALIŞMALARI
+          ->  TESIS ÇALIŞMASI || TESIS
+       2x  TEİAŞ || TEİAŞ - BAKIM
+          ->  TEİAŞ || TEIAŞ ARIZASI
+       1x  HIZMET ALIM ÇALIŞMASI || TESIS
+          ->  HIZMET ALIM ÇALIŞMASI || YG-HIZMET ALIM ÇALIŞMALARI
+       1x  TEİAŞ || TEIAŞ ARIZASI
+          ->  ARIZA MANEVRASI || MANEVRA
+       1x  BORÇTAN KESME || HATTAN KESME
+          ->  YIKIMDAN KESME || HATTAN KESME
+       1x  ARIZA MANEVRASI || MANEVRA
+          ->  BESLEME REJIMI || MANEVRA
+       1x  TEİAŞ || TEIAŞ ARIZASI
+          ->  TEİAŞ || TEİAŞ - BAKIM
+       1x  ARIZA MANEVRASI || MANEVRA
+          ->  TEİAŞ || TEIAŞ ARIZASI
+       1x  YENI BAĞLANTI || AG-YENI BAĞLANTI
+          ->  SCADA || SCADA VEYA HABERLEŞME ARIZALARI
+                                                     precision    recall  f1-score   support
+
+                3. ŞAHIS PLANLI KESINTI || 3. ŞAHIS       0.93      1.00      0.96        26
+                         ARIZA MANEVRASI || MANEVRA       0.79      0.85      0.81        13
+                BAKİM IHTİYACİ || AYDINLATMA BAKIMI       1.00      1.00      1.00        13
+                          BESLEME REJIMI || MANEVRA       0.83      0.71      0.77         7
+                      BORÇTAN KESME || HATTAN KESME       1.00      0.50      0.67         2
+HIZMET ALIM ÇALIŞMASI || AG-HIZMET ALIM ÇALIŞMALARI       0.33      0.33      0.33         3
+                     HIZMET ALIM ÇALIŞMASI || TESIS       0.00      0.00      0.00         3
+HIZMET ALIM ÇALIŞMASI || YG-HIZMET ALIM ÇALIŞMALARI       0.20      0.33      0.25         3
+           SCADA || SCADA VEYA HABERLEŞME ARIZALARI       0.67      1.00      0.80         6
+  SCADA || SCADA İLK DEVREYE ALMA/KONTROL İŞLEMLERI       1.00      0.33      0.50         3
+                           TESIS ÇALIŞMASI || TESIS       0.90      0.85      0.88        67
+                             TEİAŞ || TEIAŞ ARIZASI       0.75      0.82      0.78        11
+                             TEİAŞ || TEİAŞ - BAKIM       0.94      0.88      0.91        17
+                  YENI BAĞLANTI || AG-YENI BAĞLANTI       1.00      0.99      0.99        95
+                  YENI BAĞLANTI || YG-YENI BAĞLANTI       1.00      1.00      1.00         4
+                     YIKIMDAN KESME || HATTAN KESME       0.86      1.00      0.92         6
+
+                                           accuracy                           0.90       279
+                                          macro avg       0.76      0.73      0.72       279
+                                       weighted avg       0.91      0.90      0.90       279
+
+   /Users/defnetuncer/Desktop/NEDEN-HASAR-ROBOTU/cikti/model.pkl
+   /Users/defnetuncer/Desktop/NEDEN-HASAR-ROBOTU/cikti/vektorlestirici.pkl
+   /Users/defnetuncer/Desktop/NEDEN-HASAR-ROBOTU/cikti/03_model_raporu.txt
+
+SIRADAKI ADIM:
+   python 04_tahmin.py            (terminalden hizli test)
+   streamlit run 05_arayuz.py     (asil urun ekrani)

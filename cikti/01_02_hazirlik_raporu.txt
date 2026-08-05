@@ -1,0 +1,75 @@
+Katalog yuklendi: 897 gecerli cift
+Ana veri okunuyor: /Users/defnetuncer/Desktop/NEDEN-HASAR-ROBOTU/veri/ai_egitim_verisi.xlsx
+(900 bin satirlik Excel'in okunmasi birkac dakika surebilir.)
+Ham satir sayisi: 1,608
+Bos Aciklama/Neden/Hasar iceren satir atildi : 39
+Kalan: 1,569
+   DOGRU_YAZIM_DUZELTILDI          1,214   (%77.4)
+   KATALOG_DISI                      186   (%11.9)
+   DOGRU                             169   (%10.8)
+    Katalog disi kod ciftleri kaydedildi: /Users/defnetuncer/Desktop/NEDEN-HASAR-ROBOTU/cikti/sorunlu_satirlar.xlsx
+    (14 farkli cift) - gozle inceleyin, cogu yazim
+    farki veya artik kullanilmayan eski kod olabilir.
+
+    KATALOG_DISI_SATIRLARI_AT = False
+    -> Katalog disi ciftler atilmiyor, degerlendiriliyor.
+    Katalog disi farkli cift sayisi : 14
+    Kabul esigi                     : en az 50 ornek
+    GOZLEMLENEN olarak kabul edilen : 2 cift
+    Kurtarilan satir sayisi         : 151
+    En sik gozlemlenen ciftler:
+             86  TEİAŞ || TEİAŞ - BAKIM
+             65  BAKİM IHTİYACİ || AYDINLATMA BAKIMI
+    Esigi gecemeyip atilan satir    : 35
+    Genisletilmis katalog: 899 cift (2 tanesi gozlemlenen)
+Kalan: 1,534
+Bu ciftler sistem tarafindan aciklamaya bakilmadan atanir;
+metin ile kod arasinda gercek bir bag yok, modele verilmez.
+   SCADA + MANEVRA: 18 satir elendi
+Kalan: 1,516
+Kalite sutunu tanimli degil (config.SUTUN_KALITE = None) - atlandi.
+Kalan: 1,516
+Karakter filtresi kapali (MIN_ACIKLAMA_KARAKTER = 0).
+Dogru tercih: kisa ama gecerli aciklamalari kaybetmemek icin.
+Kalan: 1,516
+Elenen kelime sayisi   : 44   (elenen_kelimeler.json)
+Korunan kelime sayisi  : 25  (korunan_kelimeler.json)
+Yazim duzeltme sayisi  : 18   (yazim_duzeltme.json)
+Bu listeleri duzenlemek icin: python 06_kelime_yonetimi.py
+
+Autocorrect kapali (config.AUTOCORRECT_AKTIF = False).
+Temizlik sonrasi 2 kelimeden az kalan: 0 elendi
+
+Ornek donusum (ilk 3 satir):
+   HAM      : 5105TM BELEDIYE KABLO HASARI TAMIR EDILDI ENERJI VERILDI
+   ISLENMIS : 5105tm beledıye kablo hasarı tamır edıldı enerjı verıldı
+
+   HAM      : YIKIMDAN KESME ICIN KABLO YERI ISARETLENDI.
+   ISLENMIS : yıkımdan kesme ıcın kablo yerı ısaretlendı
+
+   HAM      : YIKIMDAN KESME ICIN KABLO YERI ISARETLENDI.
+   ISLENMIS : yıkımdan kesme ıcın kablo yerı ısaretlendı
+
+Esik: en az 10 ornek
+Elenen cift sayisi  : 46
+Elenen satir sayisi : 121
+Baslangic satir : 1,608
+Final satir     : 1,395   (%86.8 korundu)
+Final cift      : 16
+Farkli Neden    : 11
+Farkli Hasar    : 13
+
+En sik 10 cift:
+        477  YENI BAĞLANTI || AG-YENI BAĞLANTI
+        336  TESIS ÇALIŞMASI || TESIS
+        131  3. ŞAHIS PLANLI KESINTI || 3. ŞAHIS
+         86  TEİAŞ || TEİAŞ - BAKIM
+         67  ARIZA MANEVRASI || MANEVRA
+         65  BAKİM IHTİYACİ || AYDINLATMA BAKIMI
+         55  TEİAŞ || TEIAŞ ARIZASI
+         36  BESLEME REJIMI || MANEVRA
+         30  YIKIMDAN KESME || HATTAN KESME
+         29  SCADA || SCADA VEYA HABERLEŞME ARIZALARI
+   /Users/defnetuncer/Desktop/NEDEN-HASAR-ROBOTU/cikti/veri_temiz.pkl
+
+SIRADAKI ADIM: python 03_model_egit.py

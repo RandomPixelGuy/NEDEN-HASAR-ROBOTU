@@ -31,7 +31,7 @@ KATALOG_SAYFASI = "Neden_Hasar_Mevcut"
 
 # Ana veri: gecmis kayitlar (aciklama + girilmis kodlar).
 # .xlsx veya .csv olabilir; uzantiya gore otomatik okunur.
-ANA_VERI_DOSYASI = VERI_KLASORU / "tablo1_birlesik.xlsx"
+ANA_VERI_DOSYASI = VERI_KLASORU / "ai_egitim_verisi.xlsx"
 
 # --- CIKTI DOSYALARI (otomatik olusur, elle dokunmayin) --------------------
 KATALOG_CIKTI      = CIKTI_KLASORU / "katalog.pkl"
@@ -63,16 +63,16 @@ SECIM_GUNLUGU = KAYIT_KLASORU / "secim_gunlugu.csv"
 # Excel'de baslik farkliysa SADECE burayi degistirin, kodlara dokunmayin.
 # Degisiklik sonrasi: 02 -> 03 yeniden calistirilir.
 
-SUTUN_ACIKLAMA = "Aciklama"                 # serbest metin
-SUTUN_NEDEN    = "Neden"                    # girilmis neden kodu
-SUTUN_HASAR    = "Hasar"                    # girilmis hasar kodu
+SUTUN_ACIKLAMA = "Açıklama"                 # serbest metin
+SUTUN_NEDEN    = "NEDEN"                    # girilmis neden kodu
+SUTUN_HASAR    = "HASAR"                    # girilmis hasar kodu
 
 # Asagidakiler ZORUNLU DEGIL. Veri setinizde yoksa None birakin,
 # pipeline o adimi otomatik atlar.
-SUTUN_KALITE       = "Aciklama_Kalite_Sinifi"  # yoksa: None
-SUTUN_SIPARIS_NO   = "Siparis_No"              # yoksa: None
-SUTUN_KAYNAK_DOSYA = "Kaynak_Dosya"            # yoksa: None
-SUTUN_SIPARIS_TIPI = None                      # varsa yazin (orn. "Kod_Aciklama")
+SUTUN_KALITE       = None  # yoksa: None
+SUTUN_SIPARIS_NO   = "Sipariş No"              # yoksa: None
+SUTUN_KAYNAK_DOSYA = None            # yoksa: None
+SUTUN_SIPARIS_TIPI = "Kod açıklaması"                      # varsa yazin (orn. "Kod_Aciklama")
 
 # Katalog dosyasindaki sutun basliklari
 KAT_SUTUN_TUR     = "Katalog Türü"
@@ -109,7 +109,7 @@ MIN_ACIKLAMA_KELIME   = 2
 # --- 3d) Nadir cift filtresi ---------------------------------------------
 # Bir Neden-Hasar cifti veride bu sayidan az geciyorsa modelden cikarilir.
 # Gerekce: 3 ornekten genelleme ogrenilmez, sadece ezber olur.
-MIN_ORNEK_SAYISI = 30
+MIN_ORNEK_SAYISI = 10
 
 # --- 3e) Katalog disi satirlar -------------------------------------------
 # Katalog (Dataset.xlsx) tum dagitim sirketlerini kapsamiyor: Toroslar ve
@@ -162,7 +162,7 @@ NOKTALAMA_TEMIZLE = True
 #   1. kaynak kelime koruma esiginin altinda olmali
 #   2. hedef, kaynaktan en az N kat daha sik gecmeli
 #   3. hata klavye geometrisiyle aciklanabilmeli (spatial model)
-AUTOCORRECT_AKTIF = True        # once False ile calistirip raporu inceleyin
+AUTOCORRECT_AKTIF = False        # once False ile calistirip raporu inceleyin
 
 # --- 1. KATMAN: KORUMA FREKANSI ---
 # Corpusta bu sayidan fazla gecen her kelime GERCEK kabul edilir ve

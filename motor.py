@@ -117,8 +117,15 @@ def kelime_listelerini_tazele():
         _MOTOR.duzeltici.korunan = _MOTOR.korunan
 
 
-def tahmin_et(aciklama, kac_aday=None, min_guven=None,
-              siparis_tipi=None, kesif_uygula=True):
+def tahmin_et(
+    aciklama,
+    kac_aday=None,
+    min_guven=None,
+    katalog_turu=None,
+    kod_aciklamasi=None,
+    siparis_tipi=None,
+    kesif_uygula=True,
+):
     """
     ANA FONKSIYON.
 
@@ -126,7 +133,9 @@ def tahmin_et(aciklama, kac_aday=None, min_guven=None,
         aciklama (str)      : sahadaki calisanin yazdigi serbest metin
         kac_aday (int)      : kac aday dondurulecek (None -> config)
         min_guven (float)   : bu esigin altindaki adaylar gosterilmez
-        siparis_tipi (str)  : biliniyorsa aday havuzunu daraltir
+        katalog_turu (str)  : siparisin katalog turu
+        kod_aciklamasi (str): siparisin kod aciklamasi
+        siparis_tipi (str)  : eski kodla uyumluluk icin kod aciklamasi
         kesif_uygula (bool) : geri besleme dongusu korumasi devrede mi
 
     CIKTI
@@ -177,25 +186,97 @@ def tahmin_et(aciklama, kac_aday=None, min_guven=None,
     siniflar = _MOTOR.model.classes_
 
     # --- siparis tipi filtresi (varsa aday havuzunu daralt) ---
-    izinli = None
-    if siparis_tipi and _MOTOR.kisit and "tipe_gore_ciftler" in _MOTOR.kisit:
-        tip_anahtari = ortak.kod_normalize(siparis_tipi)
-        tip_ciftleri = _MOTOR.kisit["tipe_gore_ciftler"].get(tip_anahtari)
-        if tip_ciftleri:
-            izinli = {f"{n} || {h}" for n, h in tip_ciftleri}
+        # --- katalog turu + kod aciklamasi filtresi -------------------------
+    # Eski arayuz siparis_tipi adini kullaniyordu.
+    # Yeni kodda bu alan kod_aciklamasi olarak adlandiriliyor.
+    if kod_aciklamasi is None and siparis_tipi is not None:
+        kod_aciklamasi = siparis_tipi
 
+    izinli = None
+    filtre_turu = "FILTRE_YOK"
+
+    if _MOTOR.kisit:
+        katalog_anahtari = (
+            ortak.kod_normalize(katalog_turu)
+            if katalog_turu
+            else None
+        )
+        kod_anahtari = (
+            ortak.kod_normalize(kod_aciklamasi)
+            if kod_aciklamasi
+            else None
+        )
+
+        # En guclu filtre:
+        # katalog turu + kod aciklamasi birlikte biliniyor.
+        if (
+            katalog_anahtari
+            and kod_anahtari
+            and "tur_ve_tipe_gore_ciftler" in _MOTOR.kisit
+        ):
+            ciftler = _MOTOR.kisit[
+                "tur_ve_tipe_gore_ciftler"
+            ].get(
+                (katalog_anahtari, kod_anahtari)
+            )
+
+            if ciftler:
+                izinli = {
+                    f"{neden} || {hasar}"
+                    for neden, hasar in ciftler
+                }
+                filtre_turu = "KATALOG_TURU_VE_KOD_ACIKLAMASI"
+
+        # Katalog turu yoksa eski davranisa geri don:
+        # yalnizca kod aciklamasina gore filtrele.
+        if (
+            izinli is None
+            and kod_anahtari
+            and "tipe_gore_ciftler" in _MOTOR.kisit
+        ):
+            ciftler = _MOTOR.kisit[
+                "tipe_gore_ciftler"
+            ].get(kod_anahtari)
+
+            if ciftler:
+                izinli = {
+                    f"{neden} || {hasar}"
+                    for neden, hasar in ciftler
+                }
+                filtre_turu = "SADECE_KOD_ACIKLAMASI"
+
+    # Model yalnizca egitimde gordugu siniflari uretebilir.
+    # Bu nedenle katalog havuzu ile model siniflarinin kesisimini aliyoruz.
     if izinli:
-        maske = np.array([s in izinli for s in siniflar])
+        maske = np.array(
+            [str(sinif) in izinli for sinif in siniflar],
+            dtype=bool,
+        )
+
         if maske.any():
-            olasiliklar = np.where(maske, olasiliklar, 0.0)
+            olasiliklar = np.where(
+                maske,
+                olasiliklar,
+                0.0,
+            )
+
             toplam = olasiliklar.sum()
             if toplam > 0:
-                olasiliklar = olasiliklar / toplam   # yeniden normalize et
+                olasiliklar = olasiliklar / toplam
+
             bilgi["aday_havuzu"] = int(maske.sum())
         else:
-            bilgi["aday_havuzu"] = len(siniflar)
+            # Secilen hiyerarside izinli cift var ama model
+            # bu ciftlerden hicbirini egitimde gormemis.
+            olasiliklar = np.zeros_like(olasiliklar)
+            bilgi["aday_havuzu"] = 0
     else:
+        maske = np.ones(len(siniflar), dtype=bool)
         bilgi["aday_havuzu"] = len(siniflar)
+
+    bilgi["filtre_turu"] = filtre_turu
+    bilgi["katalog_turu"] = katalog_turu
+    bilgi["kod_aciklamasi"] = kod_aciklamasi
 
     # --- en iyi adaylari sec ---
     # ------------------------------------------------------------------
@@ -220,9 +301,36 @@ def tahmin_et(aciklama, kac_aday=None, min_guven=None,
                     sem_etiketler, sem_skorlar,
                     config.SEMANTIK_AGIRLIK,
                 )
+                                # Semantik katman filtre disindaki siniflara yeniden
+                # puan vermis olabilir. Hiyerarsi maskesini tekrar uygula.
+                if izinli is not None:
+                    olasiliklar = np.where(
+                        maske,
+                        olasiliklar,
+                        0.0,
+                    )
+
+                    toplam = olasiliklar.sum()
+                    if toplam > 0:
+                        olasiliklar = olasiliklar / toplam
                 bilgi["katman"] = "SGD + SEMANTIK"
                 bilgi["semantik_tetiklendi"] = True
                 bilgi["tetik_nisbi_guc"] = en_yuksek_nisbi
+        if bilgi["aday_havuzu"] == 0 or olasiliklar.sum() <= 0:
+            bilgi["filtre_sonucu"] = (
+            "Secilen katalog turu ve kod aciklamasi altinda "
+            "modelin egitimde gordugu bir neden-hasar cifti yok."
+        )
+        return [], bilgi
+        # Filtre uygulandiktan sonra modelin bildigi hicbir izinli sinif
+    # kalmadiysa rastgele/ilgisiz aday gostermeyelim.
+    if bilgi["aday_havuzu"] == 0 or float(olasiliklar.sum()) <= 0:
+        bilgi["filtre_sonucu"] = (
+            "Secilen katalog turu ve kod aciklamasi altinda "
+            "modelin egitimde gordugu bir neden-hasar cifti yok."
+        )
+        bilgi["zayif_sinyal"] = True
+        return [], bilgi
 
     kac = min(kac_aday, len(siniflar))
     en_iyi = np.argsort(-olasiliklar)[:kac]

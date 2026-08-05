@@ -74,43 +74,90 @@ def sekme_onerici():
     st.subheader("Yaptiginiz isi kendi cumlelerinizle yazin")
     st.caption("Sistem uygun Neden-Hasar kodunu onerir. Son karar sizindir.")
 
-    # --- kullanici girdileri ---
+    # ------------------------------------------------------------------
+    # 1) Once siparis turu / kod aciklamasi secilir.
+    # ------------------------------------------------------------------
+    kod_aciklamalari = tum_kod_aciklamalari_getir()
+
+    kod_aciklamasi = st.selectbox(
+        "Siparis turu / Kod aciklamasi",
+        options=[""] + kod_aciklamalari,
+        help="Once siparise ait kod aciklamasini secin.",
+        key="kod_aciklamasi_secimi",
+    )
+
+    # ------------------------------------------------------------------
+    # 2) Secilen kod aciklamasina uygun katalog turleri gosterilir.
+    # ------------------------------------------------------------------
+    katalog_turleri = (
+        kod_aciklamasina_gore_katalog_turleri_getir(kod_aciklamasi)
+        if kod_aciklamasi
+        else []
+    )
+
+    katalog_turu = st.selectbox(
+        "Katalog turu",
+        options=[""] + katalog_turleri,
+        disabled=not kod_aciklamasi,
+        help=(
+            "Secilen kod aciklamasina uygun katalog turleri "
+            "arasindan secim yapin."
+        ),
+        key="katalog_turu_secimi",
+    )
+
+    # ------------------------------------------------------------------
+    # 3) Calisan aciklamayi yazar.
+    # ------------------------------------------------------------------
     aciklama = st.text_area(
         "Is aciklamasi",
         height=120,
-        placeholder="Ornek: tee412 cemal gursel mah bir adet demir direk "
-                    "duzeltildi, sehim alindi, agac dallari kesildi",
+        placeholder=(
+            "Ornek: tee412 cemal gursel mah bir adet demir direk "
+            "duzeltildi, sehim alindi, agac dallari kesildi"
+        ),
         key="aciklama_girdisi",
     )
 
-    sutun_sol, sutun_sag = st.columns(2)
-    with sutun_sol:
-        kac_aday = st.slider(
-            "Gosterilecek aday sayisi", 3, 10,
-            config.VARSAYILAN_ADAY_SAYISI,
-        )
-    with sutun_sag:
-        siparis_tipi = st.selectbox(
-            "Siparis tipi (biliniyorsa)",
-            options=["(bilinmiyor)"] + siparis_tipleri_getir(),
-            help="Siparis tipi secilirse aday havuzu ciddi olcude daralir "
-                 "ve dogruluk artar.",
-        )
+    kac_aday = st.slider(
+        "Gosterilecek aday sayisi",
+        3,
+        10,
+        config.VARSAYILAN_ADAY_SAYISI,
+        key="aday_sayisi_secimi",
+    )
+
+    # Tahmin, zorunlu alanlar tamamlanmadan calismaz.
+    if not kod_aciklamasi:
+        st.info("Once siparis turu / kod aciklamasi secin.")
+        return
+
+    if not katalog_turu:
+        st.info("Katalog turunu secin.")
+        return
 
     if not aciklama or not aciklama.strip():
-        st.info("Yazmaya baslayin, oneriler burada gorunecek.")
+        st.info("Aciklamayi yazmaya baslayin.")
         return
 
     # --- tahmin ---
     adaylar, bilgi = motor.tahmin_et(
         aciklama,
         kac_aday=kac_aday,
-        siparis_tipi=None if siparis_tipi == "(bilinmiyor)" else siparis_tipi,
+        katalog_turu=katalog_turu,
+        kod_aciklamasi=kod_aciklamasi,
     )
 
     if not adaylar:
-        st.warning("Aciklamadan bir sinyal cikarilamadi. Birkac kelime daha "
-                   "ekleyerek tekrar deneyin.")
+        filtre_mesaji = bilgi.get("filtre_sonucu")
+
+        if filtre_mesaji:
+            st.warning(filtre_mesaji)
+        else:
+            st.warning(
+                "Aciklamadan bir sinyal cikarilamadi. "
+                "Birkac kelime daha ekleyerek tekrar deneyin."
+            )
         return
 
     # --- uyarilar ---
@@ -136,7 +183,6 @@ def sekme_onerici():
     for aday in adaylar:
         simge, etiket = guc_rengi(aday["nisbi_guc"])
 
-        # Cift resmi katalogda mi, yoksa sadece sahada mi gorulmus?
         rozet = ""
         if aday.get("kaynak") == "GOZLEMLENEN":
             rozet = "  ·  ※"
@@ -159,7 +205,6 @@ def sekme_onerici():
                 unsafe_allow_html=True,
             )
 
-        # Cubuk: nisbi gucu 0-1 araligina sikistirip gosteriyoruz
         st.progress(min(1.0, aday["nisbi_guc"] / config.NISBI_GUC_YUKSEK))
 
         if secildi:
@@ -191,14 +236,22 @@ def sekme_onerici():
             "modelin kacirdigi durumlari gosterir ve sonraki egitimde "
             "onceliklendirilir."
         )
-        elle_neden = st.selectbox("Neden", options=[""] + neden_listesi_getir())
-        elle_hasar = st.selectbox("Hasar", options=[""] + hasar_listesi_getir())
+        elle_neden = st.selectbox(
+            "Neden",
+            options=[""] + neden_listesi_getir(),
+            key="elle_neden_secimi",
+        )
+        elle_hasar = st.selectbox(
+            "Hasar",
+            options=[""] + hasar_listesi_getir(),
+            key="elle_hasar_secimi",
+        )
         if st.button("Elle secimi kaydet", type="primary"):
             if elle_neden and elle_hasar:
                 motor.secimi_kaydet(
                     aciklama=aciklama,
                     adaylar=adaylar,
-                    secilen_sira=0,          # 0 = listede yoktu, elle girildi
+                    secilen_sira=0,
                     secilen_neden=elle_neden,
                     secilen_hasar=elle_hasar,
                     kesif_modu=bilgi.get("kesif_modu", False),
@@ -214,11 +267,9 @@ def sekme_onerici():
         baslik += f"   ({len(duzeltmeler)} kelime duzeltildi)"
 
     with st.expander(baslik):
-        # 1. adim: ham metin
         st.write("**1. Yazdiginiz metin**")
         st.code(aciklama)
 
-        # 2. adim: temizlik
         st.write("**2. Temizlik sonrasi**")
         st.caption(
             "Dolgu kelimeleri atildi, sayilar sadelestirildi, noktalama "
@@ -227,21 +278,21 @@ def sekme_onerici():
         )
         st.code(bilgi.get("temizlenmis_metin") or "(bos)")
 
-        # 3. adim: yazim duzeltme
         st.write("**3. Yazim duzeltme (autocorrect)**")
         if duzeltmeler:
             st.caption(
                 "Bir duzeltmenin uygulanmasi icin UC KOSUL birden saglanir: "
                 "(1) kaynak kelime corpusta nadir olmali, (2) hedef ondan en "
                 "az 10 kat sik olmali, (3) hata klavye geometrisiyle "
-                "aciklanabilmeli. Ucuncu kosul 'temas -> teias' gibi veri "
-                "bozan duzeltmeleri engeller: Turkce Q klavyede m ile i "
-                "arasindaki mesafe 3.7 tus, parmak kaymasiyla aciklanamaz."
+                "aciklanabilmeli."
             )
             st.dataframe(
                 pd.DataFrame([
-                    {"Yazilan": d["eski"], "Duzeltildi": d["yeni"],
-                     "Sebep": d["sebep"]}
+                    {
+                        "Yazilan": d["eski"],
+                        "Duzeltildi": d["yeni"],
+                        "Sebep": d["sebep"],
+                    }
                     for d in duzeltmeler
                 ]),
                 use_container_width=True,
@@ -254,7 +305,6 @@ def sekme_onerici():
         else:
             st.caption("Duzeltilecek kelime bulunmadi.")
 
-        # 4. adim: modele giden metin
         st.write("**4. Modele giden metin**")
         st.code(bilgi["islenmis_metin"] or "(bos)")
 
@@ -264,25 +314,50 @@ def sekme_onerici():
             st.info(
                 f"**{bilgi['katman']}** — birinci katmanin (SGD) guveni "
                 f"dusuktu ({bilgi.get('tetik_nisbi_guc', 0):.1f}x), bu yuzden "
-                "semantik katman devreye girdi. Ikinci katman kod adlarinin "
-                "ANLAMINA bakarak eslestirme yapar; egitim verisinde hic "
-                "gorulmemis ifadeler icin tek sanstir."
+                "semantik katman devreye girdi."
             )
         else:
             st.success(
                 f"**{bilgi['katman']}** — birinci katman yeterince emindi, "
                 "ikinci katman hic calistirilmadi."
             )
+
+        st.write(f"Uygulanan filtre: **{bilgi.get('filtre_turu', 'FILTRE_YOK')}**")
         st.write(f"Degerlendirilen aday sayisi: **{bilgi['aday_havuzu']}**")
 
 
 @st.cache_data(show_spinner=False)
-def siparis_tipleri_getir():
+def tum_kod_aciklamalari_getir():
     try:
         kisit = ortak.nesne_yukle(config.KATALOG_CIKTI)
-        return sorted(kisit.get("tipe_gore_ciftler", {}).keys())
     except FileNotFoundError:
         return []
+
+    return sorted(
+        kisit.get("tipe_gore_ciftler", {}).keys()
+    )
+
+
+@st.cache_data(show_spinner=False)
+def kod_aciklamasina_gore_katalog_turleri_getir(kod_aciklamasi):
+    if not kod_aciklamasi:
+        return []
+
+    try:
+        kisit = ortak.nesne_yukle(config.KATALOG_CIKTI)
+    except FileNotFoundError:
+        return []
+
+    kod_anahtari = ortak.kod_normalize(kod_aciklamasi)
+    hiyerarsi = kisit.get("tur_ve_tipe_gore_ciftler", {})
+
+    katalog_turleri = {
+        katalog_turu
+        for (katalog_turu, tip), ciftler in hiyerarsi.items()
+        if tip == kod_anahtari and ciftler
+    }
+
+    return sorted(katalog_turleri)
 
 
 @st.cache_data(show_spinner=False)
