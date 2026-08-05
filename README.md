@@ -61,7 +61,7 @@ proje/
 ## 3. Çalıştırma sırası
 
 | Sıra | Komut | Ne yapar | Ne zaman tekrar |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | 1 | `python 01_katalog_hazirla.py` | Geçerli kod çiftlerini hazırlar | Katalog değişince |
 | 2 | `python 02_veri_hazirla.py` | Temizlik, takas düzeltmesi, filtreler | Veri veya ayar değişince |
 | 3 | `python 03_model_egit.py` | Modeli eğitir, değerlendirir | 02 çalışınca |
@@ -92,10 +92,6 @@ Gerçek veriyle çalışırken `00`'ı **çalıştırmayın**; kendi dosyanızı
 ## 4. Sistemin mantığı
 
 ### Genişletilmiş katalog
-
-Elinizdeki katalog (Dataset.xlsx) tüm dağıtım şirketlerini kapsamıyor —
-Toroslar ve Ayedaş farklı kod evreni kullanıyor. Bu satırları atmak verinin
-büyük bölümünü kaybettiriyordu.
 
 Varsayılan davranış (`KATALOG_DISI_SATIRLARI_AT = False`): katalogda olmayan
 ama sahada en az `GOZLEMLENEN_MIN_ORNEK` kez kullanılmış çiftler
@@ -205,7 +201,7 @@ düzenlenebilir: metin editörüyle, `06_kelime_yonetimi.py` ile, veya arayüzü
 "Kelime yönetimi" sekmesinden.
 
 | Liste | Ne işe yarar | Örnek |
-|---|---|---|
+| --- | --- | --- |
 | `elenen_kelimeler.json` | Metinden tamamen silinir | "yapıldı", "ile", "gerekli" |
 | `korunan_kelimeler.json` | Asla silinmez, kısa olsa bile | "ag", "yg", "og", "nh", "tm" |
 | `yazim_duzeltme.json` | Yanlış yazım → standart yazım | "sıgorta" → "sigorta" |
@@ -255,7 +251,7 @@ python 03_model_egit.py
 En sık dokunacağınız ayarlar:
 
 | Ayar | Ne yapar |
-|---|---|
+| --- | --- |
 | `SUTUN_*` | Excel'deki sütun başlıklarınız |
 | `OTOMATIK_CIFTLER` | Açıklamadan bağımsız atanan çiftler (SCADA+MANEVRA) |
 | `KABUL_EDILEN_KALITE` | Hangi kalite sınıfları eğitime girsin |
@@ -269,7 +265,7 @@ En sık dokunacağınız ayarlar:
 ## 7. Sık çıkan hatalar
 
 | Hata | Sebep ve çözüm |
-|---|---|
+| --- | --- |
 | `ModuleNotFoundError` | `pip install -r requirements.txt` çalıştırılmamış |
 | `FileNotFoundError: ...pkl` | Önceki aşama çalıştırılmamış; sırayı takip edin |
 | `KeyError: 'Neden'` | Sütun adı farklı; `config.py` içindeki `SUTUN_*` ayarlarını düzeltin (hata mesajı mevcut sütunları listeler) |
@@ -310,7 +306,7 @@ Google'ın Gboard'da kullandığı yaklaşımın çekirdeği bu: **yazım hatas�
 değil, klavye geometrisinin ürünüdür.** Artık üç koşulun hepsi aranıyor:
 
 | Katman | Kural | `temas` → `teias` |
-|---|---|---|
+| --- | --- | --- |
 | 1. Koruma frekansı | Corpusta ≥3 kez geçen kelime asla düzeltilmez | `temas` 40 kez → **korundu** |
 | 2. Frekans oranı | Hedef, kaynaktan ≥10 kat sık olmalı | 60/40 = 1.5 → **red** |
 | 3. Spatial model | Hata parmak kaymasıyla açıklanabilmeli | m↔i = 3.74 → **red** |
@@ -369,7 +365,7 @@ python 07_semantik_hazirla.py
 eskisi gibi tek katmanla çalışır — kaskad sessizce devre dışı kalır.
 
 | Ayar | Ne yapar |
-|---|---|
+| --- | --- |
 | `SEMANTIK_TETIK_NISBI_GUC` | Bu eşiğin altında 2. katman devreye girer (5.0) |
 | `SEMANTIK_AGIRLIK` | Birleştirmede semantik payı (0.4) |
 | `SEMANTIK_MODEL` | Gömme modeli adı |

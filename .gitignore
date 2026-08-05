@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+
+# Uretilen ciktilar - modeller, raporlar, temiz veri
+cikti/
+
+# SIRKET VERISI - asla commit edilmez
+veri/*.xlsx
+veri/*.csv
+kayit/*.csv
+
+# BENI_OKU dosyalari kalsin
+!veri/BENI_OKU.txt
+!kayit/BENI_OKU.txt

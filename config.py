@@ -86,7 +86,7 @@ KAT_SUTUN_HASAR   = "Hasar"
 # ==========================================================================
 # Bu bolumu degistirdikten sonra: 02 -> 03 yeniden calistirilir.
 
-# --- 3a) Otomatik atanan cifler ------------------------------------------
+# --- 3a) Otomatik atanan ciftler ------------------------------------------
 # Bu ciftler sistem tarafindan, aciklamaya BAKILMADAN atanir. Aciklama ile
 # kod arasinda gercek bir bag olmadigi icin modele verilirse gurultu olur.
 # Format: ("NEDEN", "HASAR"). Yeni cift eklemek icin listeye satir ekleyin.
@@ -109,13 +109,9 @@ MIN_ACIKLAMA_KELIME   = 2
 # --- 3d) Nadir cift filtresi ---------------------------------------------
 # Bir Neden-Hasar cifti veride bu sayidan az geciyorsa modelden cikarilir.
 # Gerekce: 3 ornekten genelleme ogrenilmez, sadece ezber olur.
-MIN_ORNEK_SAYISI = 30
+MIN_ORNEK_SAYISI = 15
 
 # --- 3e) Katalog disi satirlar -------------------------------------------
-# Katalog (Dataset.xlsx) tum dagitim sirketlerini kapsamiyor: Toroslar ve
-# Ayedas farkli kod evreni kullaniyor ve katalogda hic gecmiyorlar. Bu
-# satirlari atmak verinin buyuk bolumunu kaybettiriyor.
-#
 # True  : katalogda olmayan satirlar egitimden CIKARILIR (kati kisit)
 # False : dahil edilir; veride yeterince sik gorulen ciftler "GOZLEMLENEN"
 #         olarak isaretlenip GENISLETILMIS KATALOGA eklenir. Arayuz bu
