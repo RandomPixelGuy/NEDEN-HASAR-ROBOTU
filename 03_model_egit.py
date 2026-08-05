@@ -182,13 +182,56 @@ def main():
         aciklama = ""
         if k == 1:
             aciklama = "  (ilk oneri dogru)"
-        elif k == max(config.TOP_K_LISTESI):
-            aciklama = "  <-- URUN ICIN ASIL METRIK"
         yaz(f"   {etiket:<8} dogruluk : %{100*oran:.2f}{aciklama}")
 
     yaz("")
     yaz("Top-K neden onemli: ekranda K aday gosteriyoruz, dogru cevabin")
     yaz("o listede olmasi calisanin isini gormesi icin yeterli.")
+
+    # ==================================================================
+    # DURUST DEGERLENDIRME: GORULMUS vs GORULMEMIS METIN
+    # ==================================================================
+    # Sahada ayni cumleler cok tekrar ediyor ("tesis calismasi bitti enerji
+    # verildi"). Rastgele bolme yapinca bu tekrarlarin bir kopyasi egitimde,
+    # bir kopyasi testte kaliyor ve model EZBERLEDIGINI tahmin ediyor.
+    # Bu, tek bir ortalama skorun neyi olctugunu belirsizlestirir.
+    #
+    # Iki rejimi AYRI raporluyoruz cunku ikisi de gercek:
+    #   - gorulmus metin  : sahada tekrar eden kalip ifadeler (gercek trafik)
+    #   - gorulmemis metin: daha once hic yazilmamis ifade (asil zorluk)
+    # Urun hedefi belirlerken IKINCI sayiya bakin.
+    ortak.alt_baslik("DURUST DEGERLENDIRME (metin tekrari ayristirilmis)")
+
+    egitim_metinleri = set(X_egitim)
+    gorulmus = np.array([metin in egitim_metinleri for metin in X_test])
+
+    yaz(f"Test satiri                        : {len(X_test):,}")
+    yaz(f"Metni egitimde de gecen test satiri: {int(gorulmus.sum()):,} "
+        f"(%{100*gorulmus.mean():.1f})")
+    yaz("")
+    yaz(f"{'kume':<26}{'satir':>10}" +
+        "".join(f"{'Top-'+str(k):>9}" for k in config.TOP_K_LISTESI))
+
+    for ad, maske in (("TUMU (karisik)", np.ones(len(X_test), dtype=bool)),
+                      ("gorulmus metin", gorulmus),
+                      ("GORULMEMIS metin", ~gorulmus)):
+        if maske.sum() == 0:
+            continue
+        satir = f"{ad:<26}{int(maske.sum()):>10,}"
+        for k in config.TOP_K_LISTESI:
+            oran = top_k_dogruluk(
+                olasiliklar[maske],
+                y_test[maske] if hasattr(y_test, "__getitem__") else y_test,
+                model.classes_, k,
+            )
+            satir += f"{100*oran:>8.1f}%"
+        yaz(satir)
+
+    yaz("")
+    yaz("GORULMEMIS satiri urunun asil performansidir: sahada yazilan yeni")
+    yaz("bir aciklama tanimi geregi o kumeye duser. Hedeflerinizi ve model")
+    yaz("karsilastirmalarinizi BU sayiya gore yapin - karisik ortalama,")
+    yaz("veri setindeki tekrar oranina gore serbestce oynar.")
 
     # ============================================ 5) KATALOG DOGRULAMASI
     ortak.alt_baslik("KATALOG KISITI DOGRULAMASI")
