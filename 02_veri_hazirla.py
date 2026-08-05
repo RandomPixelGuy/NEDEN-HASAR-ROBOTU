@@ -11,7 +11,7 @@ NE YAPAR (sirasiyla)
          Ikisi de yok                        -> KATALOG_DISI, ayrilir
     3. Otomatik atanan ciftleri eler (orn. SCADA + MANEVRA)
     4. Aciklama kalite filtresi
-    5. Uzunluk filtresi
+    5. Uzunluk filtresi (3 harften uzun olmalı)
     6. Metin temizleme (elenen kelimeler, yazim duzeltme)
     7. Nadir ciftleri eler
     8. Temiz veriyi ve sorunlu satirlari kaydeder

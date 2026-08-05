@@ -69,7 +69,7 @@ SUTUN_HASAR    = "Hasar"                    # girilmis hasar kodu
 
 # Asagidakiler ZORUNLU DEGIL. Veri setinizde yoksa None birakin,
 # pipeline o adimi otomatik atlar.
-SUTUN_KALITE       = "Aciklama_Kalite_Sinifi"  # yoksa: None
+SUTUN_KALITE       = None  # yoksa: None
 SUTUN_SIPARIS_NO   = "Siparis_No"              # yoksa: None
 SUTUN_KAYNAK_DOSYA = "Kaynak_Dosya"            # yoksa: None
 SUTUN_SIPARIS_TIPI = None                      # varsa yazin (orn. "Kod_Aciklama")
@@ -97,7 +97,7 @@ OTOMATIK_CIFTLER = [
 # --- 3b) Aciklama kalite filtresi ----------------------------------------
 # SUTUN_KALITE = None ise bu ayar yok sayilir.
 # Buyuk/kucuk harf ve bastaki/sondaki bosluk onemli degildir.
-KABUL_EDILEN_KALITE = ["ORTA", "YUKSEK", "YÜKSEK"]
+KABUL_EDILEN_KALITE = ["ORTA", "YUKSEK", "YÜKSEK", "DUSUK", "DÜŞÜK"]
 
 # --- 3c) Aciklama uzunluk filtresi ---------------------------------------
 # 0 yazarsaniz uzunluk filtresi tamamen kapanir.
@@ -223,7 +223,7 @@ TFIDF_SUBLINEAR   = True    # cok tekrar eden kelimenin etkisini yumusat
 # "direk / direge / diregi / direkler" ayni parcalari paylasir; kok bulmaya
 # (stemming) gerek kalmadan cekim ekleri buyuk olcude hallolur.
 # Autocorrect'ten SONRA bile kalan kucuk farklari da tolere eder.
-KARAKTER_NGRAM_AKTIF = False
+KARAKTER_NGRAM_AKTIF = True
 KARAKTER_NGRAM_ARALIK = (3, 5)
 KARAKTER_MAX_OZELLIK = 20000
 
