@@ -45,6 +45,16 @@ def main():
 
     for metin in metinler:
         adaylar, bilgi = motor.tahmin_et(metin, kesif_uygula=False)
+        print(
+            "BERT doğrulayıcı:",
+            bilgi.get("bert_dogrulayici_aktif")
+        )
+
+        if bilgi.get("bert_dogrulayici_hata"):
+            print(
+                "BERT hata:",
+                bilgi["bert_dogrulayici_hata"]
+            )
         print("-" * 74)
         print(f"ACIKLAMA  : {metin}")
         if bilgi.get("duzeltmeler"):
@@ -63,6 +73,11 @@ def main():
             print(f"   {aday['sira']}. %{aday['guven']*100:5.2f}"
                   f"  (rastgeleden {aday['nisbi_guc']:.0f}x iyi) {cubuk}")
             print(f"      {aday['neden']}  ->  {aday['hasar']}")
+            if aday.get("bert_uyum_puani") is not None:
+                print(
+                    f"      BERT uyum: "
+                    f"%{aday['bert_uyum_puani'] * 100:.2f}"
+                )
         if bilgi["zayif_sinyal"]:
             print("   [!] Sinyal zayif - aciklama detaylandirilmali.")
         print()

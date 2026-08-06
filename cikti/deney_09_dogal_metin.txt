@@ -1,0 +1,39 @@
+SENTENCE TRANSFORMER EMBEDDING DENEY RAPORU
+======================================================================
+
+Embedding modeli : sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+Embedding boyutu : 384
+
+Toplam satır     : 1,395
+Eğitim           : 1,116
+Test             : 279
+Sınıf sayısı     : 16
+
+Top-1 doğruluk   : %58.78
+Top-3 doğruluk   : %84.59
+Top-5 doğruluk   : %94.98
+
+SINIF BAZLI RAPOR
+----------------------------------------------------------------------
+                                                     precision    recall  f1-score   support
+
+                3. ŞAHIS PLANLI KESINTI || 3. ŞAHIS       0.93      0.96      0.94        26
+                         ARIZA MANEVRASI || MANEVRA       0.54      0.54      0.54        13
+                BAKİM IHTİYACİ || AYDINLATMA BAKIMI       0.68      1.00      0.81        13
+                          BESLEME REJIMI || MANEVRA       0.44      0.57      0.50         7
+                      BORÇTAN KESME || HATTAN KESME       0.25      0.50      0.33         2
+HIZMET ALIM ÇALIŞMASI || AG-HIZMET ALIM ÇALIŞMALARI       0.00      0.00      0.00         3
+                     HIZMET ALIM ÇALIŞMASI || TESIS       0.04      0.33      0.08         3
+HIZMET ALIM ÇALIŞMASI || YG-HIZMET ALIM ÇALIŞMALARI       0.10      0.67      0.17         3
+           SCADA || SCADA VEYA HABERLEŞME ARIZALARI       0.33      0.67      0.44         6
+  SCADA || SCADA İLK DEVREYE ALMA/KONTROL İŞLEMLERI       0.20      0.33      0.25         3
+                           TESIS ÇALIŞMASI || TESIS       0.92      0.18      0.30        67
+                             TEİAŞ || TEIAŞ ARIZASI       0.38      0.27      0.32        11
+                             TEİAŞ || TEİAŞ - BAKIM       0.50      0.53      0.51        17
+                  YENI BAĞLANTI || AG-YENI BAĞLANTI       0.99      0.79      0.88        95
+                  YENI BAĞLANTI || YG-YENI BAĞLANTI       0.50      0.75      0.60         4
+                     YIKIMDAN KESME || HATTAN KESME       0.33      0.67      0.44         6
+
+                                           accuracy                           0.59       279
+                                          macro avg       0.45      0.55      0.45       279
+                                       weighted avg       0.78      0.59      0.61       279

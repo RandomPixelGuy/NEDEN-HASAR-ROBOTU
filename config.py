@@ -234,7 +234,7 @@ KARAKTER_MAX_OZELLIK = 20000
 #                arayuz mutlak yuzde yerine NISBI GUC gosterir.
 #   "logistic" : LogisticRegression. Daha yavas (buyuk veride dakikalar) ama
 #                olasiliklari cok daha gercekci. Nihai urunde bunu tercih edin.
-MODEL_TURU = "sgd"
+MODEL_TURU = "logistic"
 
 MODEL_MAX_ITER      = 60
 MODEL_SINIF_AGIRLIK = "balanced"  # dengesiz siniflar icin; None da olabilir

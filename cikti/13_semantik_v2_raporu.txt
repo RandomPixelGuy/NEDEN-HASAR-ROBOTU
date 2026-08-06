@@ -1,0 +1,84 @@
+SEMANTIK V2 HAZIRLAMA RAPORU
+================================================================================
+Model       : sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+Neden sayısı: 36
+Hasar sayısı: 76
+Çift sayısı : 897
+
+================================================================================
+Kod açıklaması : YA ARIZA
+Katalog türü   : YA-BİNA
+Açıklama       : Dal girmiş kontaktörde arıza var
+Aday sayısı    : 623
+--------------------------------------------------------------------------------
+ 1. AGAC VE DIS ETKENLER -> KONTAKTÖR ARIZA | toplam=0.7074 | neden=0.3511 | hasar=0.5038 | neden_bonus=0.80 | hasar_bonus=0.80
+    neden ipucu: dal, dal
+    hasar ipucu: kontaktör, kontaktör
+ 2. ARIZA MANEVRASI -> KONTAKTÖR ARIZA | toplam=0.6993 | neden=0.6148 | hasar=0.5038 | neden_bonus=0.00 | hasar_bonus=0.80
+    hasar ipucu: kontaktör, kontaktör
+ 3. DOĞAL AFET -> KONTAKTÖR ARIZA | toplam=0.6695 | neden=0.5552 | hasar=0.5038 | neden_bonus=0.00 | hasar_bonus=0.80
+    hasar ipucu: kontaktör, kontaktör
+ 4. YANGIN KAYNAKLI HASAR -> KONTAKTÖR ARIZA | toplam=0.6504 | neden=0.5171 | hasar=0.5038 | neden_bonus=0.00 | hasar_bonus=0.80
+    hasar ipucu: kontaktör, kontaktör
+ 5. AGAC VE DIS ETKENLER -> HÜCRE ARIZA | toplam=0.6469 | neden=0.3511 | hasar=0.6627 | neden_bonus=0.80 | hasar_bonus=0.00
+    neden ipucu: dal, dal
+ 6. KUS/YABANI HAYVAN KAYNAKLI -> KONTAKTÖR ARIZA | toplam=0.6405 | neden=0.4973 | hasar=0.5038 | neden_bonus=0.00 | hasar_bonus=0.80
+    hasar ipucu: kontaktör, kontaktör
+ 7. AGAC VE DIS ETKENLER -> RÖLE ARIZA | toplam=0.6392 | neden=0.3511 | hasar=0.6474 | neden_bonus=0.80 | hasar_bonus=0.00
+    neden ipucu: dal, dal
+ 8. AGAC VE DIS ETKENLER -> REKORTMAN (YBH) ARIZA | toplam=0.6391 | neden=0.3511 | hasar=0.6472 | neden_bonus=0.80 | hasar_bonus=0.00
+    neden ipucu: dal, dal
+ 9. ARIZA MANEVRASI -> HÜCRE ARIZA | toplam=0.6388 | neden=0.6148 | hasar=0.6627 | neden_bonus=0.00 | hasar_bonus=0.00
+10. AGAC VE DIS ETKENLER -> SDK/DAĞITIM PANO İÇI ARIZA | toplam=0.6318 | neden=0.3511 | hasar=0.6326 | neden_bonus=0.80 | hasar_bonus=0.00
+    neden ipucu: dal, dal
+
+================================================================================
+Kod açıklaması : YA ARIZA
+Katalog türü   : YA-HAVAİ
+Açıklama       : Araç çarpması sonucu direk kırılmış
+Aday sayısı    : 623
+--------------------------------------------------------------------------------
+ 1. 3.ŞAHIS KAYNAKLI HASAR -> DIREK ARIZA | toplam=0.7699 | neden=0.3927 | hasar=0.6571 | neden_bonus=0.70 | hasar_bonus=0.70
+    neden ipucu: araç çarpması
+    hasar ipucu: direk kırılmış
+ 2. 3.ŞAHIS KAYNAKLI HASAR -> DIREK HASAR | toplam=0.7369 | neden=0.3927 | hasar=0.5911 | neden_bonus=0.70 | hasar_bonus=0.70
+    neden ipucu: araç çarpması
+    hasar ipucu: direk kırılmış
+ 3. ARIZA MANEVRASI -> DIREK ARIZA | toplam=0.7110 | neden=0.5198 | hasar=0.6571 | neden_bonus=0.00 | hasar_bonus=0.70
+    hasar ipucu: direk kırılmış
+ 4. YANGIN KAYNAKLI HASAR -> DIREK ARIZA | toplam=0.6854 | neden=0.4688 | hasar=0.6571 | neden_bonus=0.00 | hasar_bonus=0.70
+    hasar ipucu: direk kırılmış
+ 5. ARIZA MANEVRASI -> DIREK HASAR | toplam=0.6780 | neden=0.5198 | hasar=0.5911 | neden_bonus=0.00 | hasar_bonus=0.70
+    hasar ipucu: direk kırılmış
+ 6. DOĞAL AFET -> DIREK ARIZA | toplam=0.6631 | neden=0.4241 | hasar=0.6571 | neden_bonus=0.00 | hasar_bonus=0.70
+    hasar ipucu: direk kırılmış
+ 7. KUS/YABANI HAYVAN KAYNAKLI -> DIREK ARIZA | toplam=0.6556 | neden=0.4090 | hasar=0.6571 | neden_bonus=0.00 | hasar_bonus=0.70
+    hasar ipucu: direk kırılmış
+ 8. YANGIN KAYNAKLI HASAR -> DIREK HASAR | toplam=0.6524 | neden=0.4688 | hasar=0.5911 | neden_bonus=0.00 | hasar_bonus=0.70
+    hasar ipucu: direk kırılmış
+ 9. 3.ŞAHIS KAYNAKLI HASAR -> ŞALTER ARIZA | toplam=0.6431 | neden=0.3927 | hasar=0.6485 | neden_bonus=0.70 | hasar_bonus=0.00
+    neden ipucu: araç çarpması
+10. ELEKTRIK KAÇAĞI -> DIREK ARIZA | toplam=0.6348 | neden=0.3674 | hasar=0.6571 | neden_bonus=0.00 | hasar_bonus=0.70
+    hasar ipucu: direk kırılmış
+
+================================================================================
+Kod açıklaması : YA ARIZA
+Katalog türü   : YA-HAVAİ
+Açıklama       : Kablo çalınmış ve yerinde bulunamamış
+Aday sayısı    : 623
+--------------------------------------------------------------------------------
+ 1. HIRSIZLIK -> HÜCRE ARIZA | toplam=0.6054 | neden=0.3199 | hasar=0.6459 | neden_bonus=0.70 | hasar_bonus=0.00
+    neden ipucu: çalınmış
+ 2. ARIZA MANEVRASI -> HÜCRE ARIZA | toplam=0.5999 | neden=0.5540 | hasar=0.6459 | neden_bonus=0.00 | hasar_bonus=0.00
+ 3. HIRSIZLIK -> RÖLE ARIZA | toplam=0.5983 | neden=0.3199 | hasar=0.6317 | neden_bonus=0.70 | hasar_bonus=0.00
+    neden ipucu: çalınmış
+ 4. ARIZA MANEVRASI -> RÖLE ARIZA | toplam=0.5928 | neden=0.5540 | hasar=0.6317 | neden_bonus=0.00 | hasar_bonus=0.00
+ 5. HIRSIZLIK -> ÖLÇÜ TRAFO ARIZA (AKIM/GERILIM) | toplam=0.5914 | neden=0.3199 | hasar=0.6178 | neden_bonus=0.70 | hasar_bonus=0.00
+    neden ipucu: çalınmış
+ 6. HIRSIZLIK -> REKORTMAN (YBH) ARIZA | toplam=0.5889 | neden=0.3199 | hasar=0.6129 | neden_bonus=0.70 | hasar_bonus=0.00
+    neden ipucu: çalınmış
+ 7. HIRSIZLIK -> MUF ARIZASI | toplam=0.5860 | neden=0.3199 | hasar=0.6070 | neden_bonus=0.70 | hasar_bonus=0.00
+    neden ipucu: çalınmış
+ 8. ARIZA MANEVRASI -> ÖLÇÜ TRAFO ARIZA (AKIM/GERILIM) | toplam=0.5859 | neden=0.5540 | hasar=0.6178 | neden_bonus=0.00 | hasar_bonus=0.00
+ 9. ARIZA MANEVRASI -> REKORTMAN (YBH) ARIZA | toplam=0.5834 | neden=0.5540 | hasar=0.6129 | neden_bonus=0.00 | hasar_bonus=0.00
+10. ARIZA MANEVRASI -> MUF ARIZASI | toplam=0.5805 | neden=0.5540 | hasar=0.6070 | neden_bonus=0.00 | hasar_bonus=0.00

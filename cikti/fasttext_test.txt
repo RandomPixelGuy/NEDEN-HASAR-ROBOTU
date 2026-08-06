@@ -1,0 +1,279 @@
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0014 ag yenı baglantı yapıldıı
+__label__SINIF_0013 teiaş bakımı bıttı enerjılı
+__label__SINIF_0015 toplantıdan gec cıkıldı yg yenı baglantı enerjı verıldı normal
+__label__SINIF_0014 sıparışte sayiisareti adet yenı bağlantı aynı kesıntıden faydalanıldı
+__label__SINIF_0013 teiaş bakım calısmasını bıttırdı im11 enerjı cıkıslar lımana im11 uzerınden enerjı verıldı
+__label__SINIF_0001 sayiisareti sahıs fızıkı baglantı enerjı kesme sayiisareti ekıbı manevra yaptı
+__label__SINIF_0015 egzoz temızleme merkeze gıdılıp trıfor kapma alınıp 1ara 3faz yg ıletken çekılıp yg yenı bağlantı
+__label__SINIF_0007 tesıs çalışması bıttı enerjı
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0006 tesıs çalışması ıçın enerjı kesıldı
+__label__SINIF_0013 teıas tesıs ıcı bakım calısması bıtımı hatta enerjı verıldı enerjı sayiisareti nolu sıparısle saat sayiisareti sayiisareti dıger sayiisareti emrı ıle ayn
+__label__SINIF_0014 yenı baglantı araca alamadıgdan kılemes dusmuyor 4adet sayiisareti 25kılemens
+__label__SINIF_0011 tesıs calısması
+__label__SINIF_0001 sayiisareti şahıs ıçın enerjı kesıldı
+__label__SINIF_0011 tesıs çalışması
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0002 ozellerde yg sigorta ıkmalı sayiisareti ekıbıne manevra
+__label__SINIF_0003 gereklı guvenlık onlemlerı alınarak pasalı corcular aydınlatma bakımı
+__label__SINIF_0011 tesıs calısması tamamlanmıs enerjı verıldı
+__label__SINIF_0014 ag yenı bağlantı enerjı verıldı normal
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0007 tesıs calısmaası bıttı enerjı toprak alma goruntusu sayiisareti sıparıste
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0005 araç üzerınde düzeltıldı borçtan kesme havaı hattı şebekeden bağlantısı ayrıldı
+__label__SINIF_0003 aydınlatma bakımı çalışması sayiisareti adet armatür değışımı
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0014 abonenın kontrollerı saglandı eskı kolon kablo kesılıp yenı baglantı saglandı
+__label__SINIF_0014 ag yenı baglantı enerjı verıldı normal
+__label__SINIF_0003 genelı aydınlatma bakımı armator montajı
+__label__SINIF_0011 tesıs calısması bıttı hatta enerjı verıldı
+__label__SINIF_0011 tesıs çalışması
+__label__SINIF_0014 ag yenı baglantı enerjı verıldı normal
+__label__SINIF_0011 tesıs çalışması bıttı tekrar enerjı verıldı
+__label__SINIF_0011 tesıs calısması bıtmış aslanlı ahmet ağlar tby390 cıkış koluna enerjı verıldı
+__label__SINIF_0011 tesıs calıısması bıttı enerjı
+__label__SINIF_0001 sayiisareti şahıs mütahıt calışması temsa ıçı kendı lerınde calışma yapacaklar ekv form düzenlendı enerjı kesılerek topraklı sekılde
+__label__SINIF_0012 bfa50 h10dan manevra yapilarak h11 aktarildi teias calismasi vardi calisma enerji enerji normal
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0015 yg yenı bağlantı
+__label__SINIF_0014 tcy975 nolu trafoda ag yenı baglantı
+__label__SINIF_0014 yenı baglantı yappılddı enerjı verılddı kontrol edıldı normal
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0011 tesıs calısması bıttı enerjı verıldıı
+__label__SINIF_0001 sayiisareti sahıs ıcın sayiisareti tm ızole edıldı ıslem bıttı eneerjı
+__label__SINIF_0011 sayiisareti tm kolu uzerıne sdk yenı tesıs koyuldu
+__label__SINIF_0011 tesıs calısması ıcın kesılen enerjı tekrar verıldı
+__label__SINIF_0014 tcc355 kolunda ag yeni bağlantı
+__label__SINIF_0014 hardaklık yenı bağlantı ıçın tea341 tr1 tms den enerjı kesıldı yenı bağlantı yapılıp enerjı verıldı
+__label__SINIF_0003 tgh157 nolu genel aydınlatma bakımı yap8ld8 armatür montajı
+__label__SINIF_0014 yenı bağlantı bölgede aynı keeıntıde 3adet100w ferdı lamba tamırı
+__label__SINIF_0014 tda sayiisareti kolu uzerınde ag yenı baglantı
+__label__SINIF_0003 cemal gursel tee412 aydınlatma bakımı eskı armaturler yenılerı ıle degısıımı
+__label__SINIF_0014 yenı baglantı hava sartlarından yağmurun dınmesı beklendı nedenle uzun surmustur
+__label__SINIF_0002 merkez bılgısıı dahılınde manevra yapılmıstır
+__label__SINIF_0014 tda985 nolu trafo ag yenı baglantı
+__label__SINIF_0014 ag yenı bağlantı enerjı verıldı normal
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0016 teb406 kolu enerjı kesıldı yıkımdan kesme dırekten kablo ucları
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0014 ag yeni baglanti sayiisareti musterek calisildi
+__label__SINIF_0003 trafo bolgesınde genel aydınlatma bakımı dılekceye ıstınaden sayiisareti adet armatur takıldı
+__label__SINIF_0011 tesıs calısması ıcın enerjı kesılddı
+__label__SINIF_0014 yenı baglantı sayiisareti adet a40 b25 klemens kullanıldı
+__label__SINIF_0010 asıde yemekcılık onu monoblok scada ptp testlerı tum acma kapama testlerı pozısyon trıp testlerı scada eksıks
+__label__SINIF_0011 tesıs calısması bıttıgunden enerjı verıldı
+__label__SINIF_0010 scada uzerınden acma kapama testlerı yapılarak scada devreye
+__label__SINIF_0011 mutaıt tesıs calısması dırek dıkımı
+__label__SINIF_0013 teıas dıreklerıne ıletken cekımı ıcın tm enerjı kesme manevrası enerjı kesme tm gorevlısı guvenlı
+__label__SINIF_0006 yp mutahıt hızmet alım çalışması ıçın tbr sayiisareti kolu enerjı kesıntısı enerjı kontrolü teslım edıldı
+__label__SINIF_0014 ag yenı baglantı enerjı verıldı normal
+__label__SINIF_0014 ag yenı bağlantı
+__label__SINIF_0009 turunçlu hücrede kapama yapılamıyordu ariza gıderıldı scada açma kapaması yaptırılarak çalışır halde olduğu
+__label__SINIF_0011 tesıs calısması bıttı enerjı verıldı normal
+__label__SINIF_0002 role ekıbının calısmasından role ekıbıne manevra
+__label__SINIF_0013 teıas kaynaklı kesıntı vardı teıas enerjı aldı merkezın talımatıyla emrı kapatıldı
+__label__SINIF_0012 teiaş göztepe gis bakım çalışması manevrası sayiisareti tm icinden sayiisareti tm dogru nt sayiisareti tm icinden göztepe gise doğru ali
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0014 yenı baglantı sayiisareti ekıbı tabletlerı arzalı
+__label__SINIF_0013 teıas tesıs ıcı bakım calısması bıtımı hatta enerjı verıldı enerjı sayiisareti nolu sıparısle saat sayiisareti sayiisareti dıger sayiisareti emrı ıle ayn
+__label__SINIF_0004 yg manevra enerjı verıldı kotrol edıldı normal
+__label__SINIF_0011 sayiisareti tesıs calısması ıcın deparı aydınlatmalar ızole edılıp toprajlama
+__label__SINIF_0011 tesıs cxalısması devam edıyor
+__label__SINIF_0011 tesıs calısması bıttı enerjı
+__label__SINIF_0011 gazıpaşa tcd sayiisareti nolu trafo bölgesınde tesıs çalışması
+__label__SINIF_0011 sayiisareti tm ag kablo deplese tesıs calısması ıcın ızole edılıp topraklandı enerjı kontrolu yapılıp tesıse enerjısız teslım edıldı
+__label__SINIF_0009 ydm9a scada haberlesme sorunu gıderıldı scada uzerınden pozısyonlar acma kapama testlerı
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0011 tesıs calısmadı bıttı bolge enerjı akdı
+__label__SINIF_0003 bbn13 bolgesı sayiisareti adet aydınlatma bakımı dun dusumu yapılan malzeme dusumlerı polıgon dırege besleme kablo cekıl
+__label__SINIF_0004 sayiisareti tm den sayiisareti tm cıkısı sayiisareti tm den sayiisareti tm gırısıınden nt alınıp enerjı verıldı manevra
+__label__SINIF_0005 yk hattan kesme ıslemı abone baglantısıda aynı dırekten
+__label__SINIF_0012 teıaş calosması nedenıyle sayiisareti guney adana tm den enerjı kesılmıstır
+__label__SINIF_0011 tesıs çalışması ıçın enerjı kesıldı
+__label__SINIF_0014 bbe72 elvanlı fideri scada üzerinden actirilarak tcm489 nolu trnin kolunda ag yeni baglanti islemi
+__label__SINIF_0009 tcc618 sayiisareti 2x12vdc 26ah aku degısımı scada haberlesme ariza gıderıldı kendılıgınden actı manevra
+__label__SINIF_0001 scada ıle bfa31 cıkısı sayiisareti sahıs calısması bıttı beslendı normal
+__label__SINIF_0011 tesıs calısması ıcın mutahıte enerjı kesıldı
+__label__SINIF_0011 tesıs çalışması bıttı tekrar enerjı verıldı
+__label__SINIF_0002 tch527 tr77 den tr76 gırıß scadadan açílıp tgg507 tr73 tr71 den gırıß scadadan kapatılarak manevra düzeltıldı
+__label__SINIF_0001 sayiisareti sahıs planlı kesıntısı ıcın ennerjı kesııldı
+__label__SINIF_0011 sayiisareti sahıs calısması bıttı enerjı
+__label__SINIF_0001 sayiisareti şahıs mütahıt calışması ıçın kontroller ekv form düzenlendı enerjı kesılerek hat topraklı şekılde teslım edıldı
+__label__SINIF_0014 tdu785 ag yenı bağlantı şebekeden toki evlerının ıçme suyu enerjı verıldı
+__label__SINIF_0014 yenı baglantı enerjı verııldı komtrol edıldı normal
+__label__SINIF_0015 bfa98 adlıye sarayı yg yenı baglantı
+__label__SINIF_0001 sayiisareti şahıs okulda tms degısımı ıcıın enerjı kesıldı
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0016 gıd scada yg fıderı acma yapmadı bar42 bınaya gecıldı emnıyet amaclı bar42 den acılarak yg altı yıkımdan kesme yapıld
+__label__SINIF_0011 sayiisareti tm den aydınlatma cıkısları enerjısı kesıldı topraklandı enerjı kontrolu enerjısız tesıs calısanlarına
+__label__SINIF_0004 sayiisareti tm dekı nt sayiisareti tm taşındı manevra
+__label__SINIF_0008 tesıs calısması
+__label__SINIF_0013 teıaş bakım kapsamında kesııntı yaptı
+__label__SINIF_0011 tesıs çalışması ıçın enerjı kesıldı
+__label__SINIF_0001 sayiisareti şahıs mutahıt salısması bıttı enerjı
+__label__SINIF_0009 metalsanayı sayiisareti h11 scada ıle acama kapma tecrubesı
+__label__SINIF_0001 sayiisareti sahıs yp calısma ıcın enerjı kesıldı
+__label__SINIF_0004 ılıca ottoman den beslendı manevra
+__label__SINIF_0002 sayiisareti dan sayiisareti cıkısı scada ıle actırıldı sayiisareti cıkısı sayiisareti uzerınden beslendı manevra
+__label__SINIF_0011 sayiisareti tm sdk pano devreye enerjı verıldıı tesıs ekıbıne refakat edııldıı
+__label__SINIF_0001 sayiisareti sahıs hat calısması bıttıgınden kesılen enerjı verkdı
+__label__SINIF_0014 ag yeni baglanti
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0004 bolgeye scada ıle manevra yapılmıs emrı santralın bılgısınde kesıntılı kapatıldı
+__label__SINIF_0004 manevra sayiisareti deki nt sayiisareti tm icinde sayiisareti tm tarafina tasindi
+__label__SINIF_0011 tesıs çalışması bıttı enerjı verıldı
+__label__SINIF_0014 arpacbahsis bhg63 dahili kolunda yeni baglanti enerji normal
+__label__SINIF_0014 ag yenı baglantı yapılarak enerjı verıldı
+__label__SINIF_0014 tgp510 kolunda ag yeni bağlantı
+__label__SINIF_0007 ulusal cad sayiisareti onune sdk montajı bakım tesıs tarafımdan sayiisareti cıkışı gırdı cıktı enerjı verıldı
+__label__SINIF_0014 sdl sayiisareti nolu sdk dan yenı baglantı
+__label__SINIF_0013 teıaş bakım calısması nedenıyle calışma süreç teıaş kaynaklı uzamıstır
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0011 tesıs calısması
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0006 tcv970 ana tms hızmet alım calısması ıcın kesılmıstı enerjı verıldı normal
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0011 tesıs müteahhıt ının çalışması bıttığı ıçın gıder enerjılendırıldı
+__label__SINIF_0013 teıas calısması ıcın keesıntı gırııldıı
+__label__SINIF_0001 sayiisareti şahıs calısma bıtmesı sonucu enerjı verılmıstır
+__label__SINIF_0012 teiaş bakim normale koyma manevrasi sayiisareti tm ıcınden sayiisareti tm dogru nt bırakıldı
+__label__SINIF_0011 tesıs clısmsı ıcın enerjı kesıldı
+__label__SINIF_0009 redresör akülerı değıştırıldı scada kapa testı
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0011 sayiisareti tesıs calısması bıttı enerjı verıldı
+__label__SINIF_0014 abone yarın yenı baglantı yk yapılması ıstıyor aboneye gereklı bılgı verıldı ıslem yapılmadı
+__label__SINIF_0014 cemalpasa mahallesı yb çalışması ıçın tcb661 tr1 çıkışının enerjısı kesıldı yenı bağlantı yapılıp enerjı verıldı
+__label__SINIF_0011 sayiisareti tesıs çalışması
+__label__SINIF_0001 sayiisareti sahıs fızıkı artıbat ıcın enerjı kesıldı gereklı kontrol toprak sonrası muhendıse teslım edıldı
+__label__SINIF_0014 ag yenı baglantı mallzeme sısstemde olmadıgından dusumu yapılamadı
+__label__SINIF_0011 mutahıt fırmanın tesıs calısması ıcın enerjı kesıldı
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0002 kım mah den manevra yapılarak denızkent fıderıne dönüldü sayiisareti nolu ekıp ıle musterek calısıldı
+__label__SINIF_0012 teıaş çalışmasından enerjı kesılıp verıldı kurtköy den barası
+__label__SINIF_0001 sayiisareti sahıs fızıkı ırtıbat baglantı calısmasının tamamlanması nedenıyle kemalpasa mod5 den sayiisareti sayiisareti beslendı normal
+__label__SINIF_0001 sayiisareti sahıs çalışmasının bıtımı üzerıne enerjı verıldı normal
+__label__SINIF_0014 sebekeden ag yenı baglantı
+__label__SINIF_0001 bbh095 sayiisareti sahıs mutahıte enerjı kesıldı dırek dıkımı yapacak
+__label__SINIF_0011 sayiisareti tesıs calısması bıttı enerjı verıldı
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0003 sayiisareti sokakta aydınlatma bakımı sayiisareti armator montajı depoda olmadıgından dusumu yapılamadı
+__label__SINIF_0011 tesıs calısması enerjı verıldı normal
+__label__SINIF_0014 ag yenı baglantı ısg fotografları tablete cekıldı
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0003 aydınlatma bakımı ıhtıyac yere armatur takıldı
+__label__SINIF_0002 yg manevra sayiisareti tm kablo arizali izole sayiisareti den nt kapatilip enerji
+__label__SINIF_0016 yıkımdan kesme havaıı hattı kesıldı sayacı demonte edıldı
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0014 ag yeni baglanti klemense
+__label__SINIF_0002 çakallı kok bınadan kuyucu cıkısına sayiisareti ekıbıne manevra
+__label__SINIF_0011 tesıs çalışması ıçın sayiisareti tm fıderı enerjı kesıldı sayiisareti nolu dırekten müze sokağa doğru ag habaı hat nt hattın
+__label__SINIF_0014 tca sayiisareti kolunda sayiisareti adet ag yeni bağlantı
+__label__SINIF_0011 tesıs calısması bıttıgınden manevra hazırlanıp scada enerjı verıldı
+__label__SINIF_0012 teiaş yuk aktarımı ıcın gazhane fıderı kesılmıstır
+__label__SINIF_0011 enerjı kesıldı kontrol edıldı enerjısız sekılde muteahıte tesıs calısması ıcın teslım edıldıı
+__label__SINIF_0012 teıas bakımı ıcın yapılan manevra teıas bakımı ıptal oldugu ıçın normale gecme manevrası sayiisareti tm den sayiisareti tmye dogru nt bırakı
+__label__SINIF_0011 sayiisareti tm tesıs calısmaası ıcın enerjı kesıldı toprak
+__label__SINIF_0014 şehıt mehmet hallaç mahallesı yenı bağlantı ıçın tch612 tr1 çıkışının enerjısı kesıldı yenı bağlantı yapılıp enerjı verıldı
+__label__SINIF_0003 kopan alpek ekı genel aydınlatma bakımı
+__label__SINIF_0014 karsıyaka mahallesı trıfaze yenı baglantı yapılmıstır
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0014 yenı baglantı cıkıs dıregı oldugu ıcın nın panosundan bara topraklama sebekeden sayiisareti topraklama
+__label__SINIF_0011 tesıs calısması bıttı tr134 ıcerısınden dahılıye enerjı
+__label__SINIF_0014 son dırekte tek topraklama yapılarak yenı baglantı
+__label__SINIF_0001 sayiisareti sahıs calısmasını tamamlamıs yıdas den sayiisareti fıderıne enerjı
+__label__SINIF_0014 ag yenı bağlantı
+__label__SINIF_0001 sayiisareti sahıs calısması erken bıttı enerjı verıldı normal
+__label__SINIF_0002 yesılkent mod sayiisareti bına hayrat bına üzerınden taslıca tm den beslenıyor manevra enerjılı
+__label__SINIF_0014 aracın merkeze gelmesı beklendı bundan emrıne gec gıdıldı musterek dırekte yg kesıntısı yapılarak ag yenı baglantı yap
+__label__SINIF_0016 yıkımdan kesme ıcın kablo yerı acılmamıs musterıye bılgı verıldı
+__label__SINIF_0014 şehıt kansu küçükates mahallesı yenı bağlantı ıçın tcf795 manual enerjı kesıldı yenı bağlantı agac kesımı yapıldıkt
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0011 yaylalık koyu tce825 tesis calismasi saat sayiisareti sayiisareti ag enerji kesintisi
+__label__SINIF_0011 mutayıt calısması yg tesıs
+__label__SINIF_0013 teıas yp calısması bıtmedı
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0014 ag yenı bağlantı enerjı verıldı normal
+__label__SINIF_0013 teıas calısmasından kaynaklı merkezın talımatıyla emrıne kesıntı atanarak kapatıldı
+__label__SINIF_0013 teıas perıyodık bakım calısması sahamızda hattımızda calısma yapılmayacak sayiisareti enerjı kesıldı enerjı verıldı
+__label__SINIF_0001 sayiisareti sahıs planlı kesıntı
+__label__SINIF_0014 bbd85 kolunda sayiisareti adet ag yeni bağlantı sayiisareti adet klemens kullanıldı ama düşülemedi sistemde görünmüyor
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0014 musterek dırekte ag yenı baglantı enerjı kesme verme sayiisareti sıparısıyle bestamı yıgıt ekıbı
+__label__SINIF_0004 tm calısma olacagından denfe manevra tum cıkıslar sayiisareti uzerınden beslendı tm den topraklanması beklendı sayiisareti sayiisareti
+__label__SINIF_0014 tcv163 nolu nin kolunda ag yeni baglanti islemi
+__label__SINIF_0014 ag yenı baglantı ısg fotografları tablete cekıldı
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0011 ag tesıs calışması bıtmış tbu135 cıkışına enerjı verıldı
+__label__SINIF_0013 teıas bınadan bbf56 1h02 kesıcısı acıldı topraklandı
+__label__SINIF_0014 son dırekte tek topraklama yapılarak yenı bağlantı
+__label__SINIF_0001 sayiisareti şahıs calısması ıcın kesıntı yapılmıstır
+__label__SINIF_0014 tct029 nolu trafoda ag yenı baglantı
+__label__SINIF_0001 sucular fıderınde prokol ıstınanen enerjımkesıkdı enerjı kesme sayiisareti dakıka gecıktı sayiisareti sahıs kaynaklı
+__label__SINIF_0011 tesıs calısması bıtmıstır
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0002 sayiisareti ıcerısınde sayiisareti ıle sayiisareti hucrelerı arızalı tersten manevra otomer fıder gırısıde konumunda
+__label__SINIF_0011 mıtahıt fırmanın tesıs calısmasından kaynaklı tec831h2 hucresı kesıldı gereklı kontroller enerjısız bır sekılde teslım
+__label__SINIF_0011 tesıs çalışması bıttı hacılar köyüne enerjı verıldı
+__label__SINIF_0013 teıas dıreklerıne ıletken cekımı ıcın tm enerjı kesme manevrası enerjı kesme tm gorevlısı guvenlı
+__label__SINIF_0014 son dırekte aer kabloya tek topraklamaa yapılaarak yenı baglantı
+__label__SINIF_0001 sayiisareti şahıs kaynaklı çalışma ıçın enerjı kesıntısı
+__label__SINIF_0011 tesıs calısması dahılınde enerjılendıırıldıı
+__label__SINIF_0001 sayiisareti sahıs ısı erken bıtırmıs guvenlı sekılde enerjı verıldı
+__label__SINIF_0011 tesıs çalışması bıttı tekrar enerjı
+__label__SINIF_0011 tesıs çalışmasından enerjı kesıldı
+__label__SINIF_0013 merkez bılgısı dahılınde teıaş enerjılendırıldı
+__label__SINIF_0012 merkkez talımatıyla teıas kaynaklı kesııntı gırııldıı kapatıldıı
+__label__SINIF_0001 tcv155 cikisi sayiisareti şahıs kesinti talebine istinaden acilip topraklandi calisma bolgesi kontrolu yapilarak bolge enerjisiz sekild
+__label__SINIF_0011 tesıs calısması ıcın sayiisareti dan depar ızole edıldı
+__label__SINIF_0014 abonenın kontrollerı saglanarak santıye kablo baglantısı kesılıp yenı baglantı
+__label__SINIF_0011 bar26 h21 mütehaıt tesıs çalışması ıçın açıldı
+__label__SINIF_0011 tesıs calısması ıcın enerjı kesıldı
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0013 sayiisareti sayiisareti fızıkı teiaş tan enerjı kesılmıştır sayiisareti sayiisareti teiaş enerjı verılmıştır
+__label__SINIF_0011 sayiisareti deparı sayiisareti deparı emrah tesıs calısması bıttı enerjı verıldı
+__label__SINIF_0010 tr100 den sayiisareti cıkısı maraslılar sectıonalızer scada uzerınden acma kapama testlerı
+__label__SINIF_0008 tesıs calısması ıcın enerjı kesılddı
+__label__SINIF_0011 tesıs calısması bıtmıs enerjı sayiisareti verıldı tabletın sarjı bıttogı ıcın gec dusuldu
+__label__SINIF_0002 röle ekıbıne manevra çıkışının kesıcısı skadadan beslendı
+__label__SINIF_0003 tca sayiisareti deforme armatör degıştırıldı aydınlatma bakımı
+__label__SINIF_0014 müşterek dırekte yenı bağlantı
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0014 ataturk sgl sayiisareti bolgesı yb yenı baglantı kablosunun yeraltı konumu ıcın ellektrıkcısının gelmesı beklendı
+__label__SINIF_0014 son dırekte tek topraklama yapılarak yenı baglantı
+__label__SINIF_0009 ayvalık ges bec26 sayiisareti çıkışı scada ıle kapama yapmıyordu sorun bulundu role haberleşme kablosunda temassızlık mevcuttu arı
+__label__SINIF_0012 teıaş kaynaklı ariza oldugundan enerjı kesıldı suan bolgede eneejı normal
+__label__SINIF_0011 2737tm deparı aydınlatmalar tesıs çalışmasından ızole edılıp toraklandı
+__label__SINIF_0011 yp tesıs calısması enerjı verıldı
+__label__SINIF_0014 şehıt kansu küçükates mahallesı yenı bağlantı ıçın tcb690tr1 çıkışının enerjısı kesıldı yenı bağlantı yapılıp enerjı verıld
+__label__SINIF_0011 sayiisareti sahıs calısmasının bıtımı uzerıne enerjı verıldı normal
+__label__SINIF_0014 yg kesıntısı sayiisareti gökhan yıldırım ekıbı yapılıp bınada bekledıler müşterek dırekte yenı bağlantı
+__label__SINIF_0011 karadere tesıs calısması tcm112 termık acma
+__label__SINIF_0014 ag yenı baglantı
+__label__SINIF_0011 yg tesıs calısması bıttı enerjı verıldı normal
+__label__SINIF_0002 sayiisareti ekıbıne manevra yapılmıstır
+__label__SINIF_0011 sayiisareti tm tesıs calısması bıttı
+__label__SINIF_0016 hattan kesme sebekeden ırtıbatı
+__label__SINIF_0003 yavca tca sayiisareti dıger trafoları muhtarla beraber genel aydınlatma bakımı
+__label__SINIF_0002 tee282 h11 bolgesı kullanılan malzemelerın dusumunyapıldı calısma manevra yapılıp gurup eskı halıne alınddı
+__label__SINIF_0014 ag yenı baglantı malzeme depoda olmadıgından dusumu yapılamadı yemek molası verıldı
+__label__SINIF_0011 tesıs calışması bıtmış tbv812 ana tmş kaldırıldı
+__label__SINIF_0014 son dırekte tek topraklama yapılarak yenı baglantı ıletkenleeın sehımlerıde
+__label__SINIF_0014 tfs000 nolu bölgesiinde dhcg884 nolu rekolayzır scada üzerindenn actirilarak yeni baglantı işlemi rekolayzır scada
+__label__SINIF_0012 teıaş kaynaklı kesıntı enerjılendırıldı
+__label__SINIF_0011 tesıs calısması ıptal edıldıı
+__label__SINIF_0001 sayiisareti şahıs ıçın enerjı kesıldı
+__label__SINIF_0012 teıas kaynaklı trafo cıkısı acmıstı tm devreye fevzıpasa ges fıder fıder sayiisareti gırıs cıkısları acıldı
+__label__SINIF_0011 tesıs çalışanları sayiisareti adet sdk panoda notur barasına bağlantı yapılmaması sonucu enerjı sayiisareti saat geç alınmıştır
+__label__SINIF_0003 trafo bolgesı aydınlatma bakımı musterek hat emnıyet mesafesı kurtardıgı ıcın ag kesıntı yapılıp armatur tamırı
+__label__SINIF_0016 yıkımdan kesme ıcın kablo yerı ısaretlendı
+__label__SINIF_0014 savrun mahallesı yenı baglantı ıçın bdg14 tr1 çıkışının enerjısı kesıldı yenı bağlantı yapılıp enerjı verıldı
+__label__SINIF_0001 sayiisareti sahıs calısması ıcın enerjı kesıldı bıtımı enerjı verıldı
+__label__SINIF_0011 tesıs calısması mutaıte hat teslım edıldı enerjısız sekılde
+__label__SINIF_0011 12417tmden fıderlere enerjı kontrol sağlandı tesıs kaynaklı enerjı geç verıldı
+__label__SINIF_0008 mutayıt calısması yg tesıs
+__label__SINIF_0013 teiaş dan kaynaklı bakım calısması

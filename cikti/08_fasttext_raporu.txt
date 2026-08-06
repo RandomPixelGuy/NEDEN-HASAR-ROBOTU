@@ -1,0 +1,19 @@
+FASTTEXT DENEY RAPORU
+============================================================
+Toplam satır : 1,395
+Eğitim       : 1,116
+Test         : 279
+Sınıf sayısı : 16
+
+Top-1 doğruluk : %88.17
+Top-3 doğruluk : %99.64
+Top-5 doğruluk : %100.00
+
+Ayarlar:
+lr=0.5
+epoch=40
+wordNgrams=2
+dim=100
+minn=3
+maxn=5
+loss=softmax

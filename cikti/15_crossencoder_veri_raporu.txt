@@ -1,0 +1,47 @@
+CROSS-ENCODER VERI HAZIRLAMA RAPORU
+===========================================================================
+
+Doğru tam kayıt              : 1,177
+Temiz reddedilen kayıt       : 458
+Toplam üretilen örnek        : 4,490
+Eğitim örneği                : 3,627
+Test örneği                  : 863
+
+Pozitif örnek                : 1,177
+Negatif örnek                : 3,313
+Hard negative                : 3,251
+EE reddedilen                : 62
+
+Bağlamı bulunamayan EE red   : 390
+Çelişkili olduğu için dışlanan: 2
+Katalog havuzu bulunamayan   : 75
+Negatif üretilemeyen kayıt   : 0
+
+Aday havuzu eşleşme yöntemleri:
+kod_ailesi_YP     482
+kod_ailesi_YB     270
+kod_ailesi_YA     242
+hiyerarsi          86
+bulunamadi         75
+kod_aciklamasi     17
+kod_ailesi_YL       5
+
+Eğitim açıklama grubu        : 899
+Test açıklama grubu          : 225
+Grup kesişimi                : 0
+
+Kaynak dağılımı:
+kaynak
+hard_negative    3251
+dogru            1177
+ee_red             62
+
+Label dağılımı:
+label
+0    3313
+1    1177
+
+Eğitim CSV: /Users/defnetuncer/Desktop/NEDEN-HASAR-ROBOTU/cikti/crossencoder_egitim.csv
+Test CSV   : /Users/defnetuncer/Desktop/NEDEN-HASAR-ROBOTU/cikti/crossencoder_test.csv
+Red raporu : /Users/defnetuncer/Desktop/NEDEN-HASAR-ROBOTU/cikti/15_crossencoder_eslesmeyen_redler.csv
+Örnek Excel: /Users/defnetuncer/Desktop/NEDEN-HASAR-ROBOTU/cikti/15_crossencoder_ornekler.xlsx

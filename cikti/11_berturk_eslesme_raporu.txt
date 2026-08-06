@@ -1,0 +1,53 @@
+BERTURK ESLESME DOGRULAMA RAPORU
+================================================================================
+
+Model                  : dbmdz/bert-base-turkish-cased
+Cihaz                  : mps
+Maksimum token         : 192
+Batch size             : 8
+Planlanan epoch        : 4
+Çalışan epoch          : 4
+Öğrenme oranı          : 2e-05
+Sınıf ağırlığı         : balanced
+
+Doğru kullanılabilir   : 1,569
+Red kullanılabilir     : 511
+Tekrar atılan          : 448
+Çelişkili atılan       : 8
+Final toplam           : 1,624
+Eğitim                  : 1,292
+Test                    : 332
+
+Final test kaybı       : 0.0193
+Accuracy               : %99.70
+Precision (uyumlu)     : %99.59
+Recall (uyumlu)        : %100.00
+F1 (uyumlu)            : %99.79
+ROC-AUC                 : %99.97
+Toplam süre            : 4 dk 9 sn
+
+EPOCH SONUÇLARI
+--------------------------------------------------------------------------------
+Epoch 1: train_loss=0.3355, train_acc=%88.70, train_f1=%92.34, test_loss=0.1014, accuracy=%97.59, precision=%98.76, recall=%97.94, f1=%98.35, roc_auc=%99.72, sure=1 dk 1 sn
+Epoch 2: train_loss=0.0564, train_acc=%98.92, train_f1=%99.24, test_loss=0.0597, accuracy=%98.80, precision=%99.59, recall=%98.77, f1=%99.17, roc_auc=%99.95, sure=1 dk 0 sn
+Epoch 3: train_loss=0.0220, train_acc=%99.77, train_f1=%99.84, test_loss=0.0193, accuracy=%99.70, precision=%99.59, recall=%100.00, f1=%99.79, roc_auc=%99.97, sure=59 sn
+Epoch 4: train_loss=0.0044, train_acc=%99.92, train_f1=%99.95, test_loss=0.0220, accuracy=%99.70, precision=%99.59, recall=%100.00, f1=%99.79, roc_auc=%99.98, sure=59 sn
+
+SINIF BAZLI RAPOR
+--------------------------------------------------------------------------------
+              precision    recall  f1-score   support
+
+  REDDEDILEN       1.00      0.99      0.99        89
+      UYUMLU       1.00      1.00      1.00       243
+
+    accuracy                           1.00       332
+   macro avg       1.00      0.99      1.00       332
+weighted avg       1.00      1.00      1.00       332
+
+
+KARISIKLIK MATRISI
+--------------------------------------------------------------------------------
+Satırlar gerçek, sütunlar tahmin:
+            REDDEDILEN  UYUMLU
+REDDEDILEN          88       1
+UYUMLU               0     243
