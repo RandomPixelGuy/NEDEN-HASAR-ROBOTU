@@ -319,17 +319,24 @@ SEMANTIK_AGIRLIK = 0.4
 # 8) FASTTEXT 
 # ==========================================================================
 # FASTTEXT
-FASTTEXT_AKTIF      = True
-FASTTEXT_EPOCH      = 15
-FASTTEXT_LR         = 0.5
-FASTTEXT_WORD_NGRAM = 2
+FASTTEXT_AKTIF      = False
+FASTTEXT_EPOCH      = 30
+FASTTEXT_LR         = 0.1 #0.5
+FASTTEXT_WORD_NGRAM = 2 #3
 FASTTEXT_MINN       = 3
 FASTTEXT_MAXN       = 6
 FASTTEXT_DIM        = 100
-FASTTEXT_LOSS       = "softmax"
-FASTTEXT_MIN_COUNT  = 2
+FASTTEXT_LOSS       = "softmax" #softmax
+FASTTEXT_MIN_COUNT  = 1
 FASTTEXT_THREAD     = None
-MOTOR_TURU = "fasttext"
+MOTOR_TURU = "sgd" #sgd
 
 FASTTEXT_MODEL_DOSYASI   = CIKTI_KLASORU / "fasttext_model.bin"
 FASTTEXT_ETIKET_DOSYASI  = CIKTI_KLASORU / "fasttext_etiketler.pkl"
+
+# =========================================================================
+# BERTÜRK
+KULLAN_BERTURK = True # BERTürk + SGD hibrit yapısını açıp kapatmak için şalter
+BERT_MODEL_ISMI = "dbmdz/bert-base-turkish-cased"
+BERT_BATCH_SIZE = 16
+# =========================================================================
