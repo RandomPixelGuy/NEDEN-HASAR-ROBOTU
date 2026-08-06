@@ -47,6 +47,11 @@ import duzeltme
 import ortak
 import semantik
 
+try:
+    import bert_dogrulayici
+except ImportError:
+    bert_dogrulayici = None
+
 ortak.konsolu_hazirla()
 
 
@@ -156,6 +161,8 @@ def tahmin_et(
         "filtre_turu": "FILTRE_YOK",
         "katalog_turu": katalog_turu,
         "kod_aciklamasi": kod_aciklamasi,
+        "bert_dogrulayici_aktif": False,
+        "bert_dogrulayici_hata": None,
     }
 
     if not aciklama or not str(aciklama).strip():
@@ -377,6 +384,45 @@ def tahmin_et(
 
     for sira, aday in enumerate(adaylar, start=1):
         aday["sira"] = sira
+
+    # BERTurk eşleşme doğrulayıcı ile adayları deneysel olarak puanla.
+    # Güvenli test modunda mevcut SGD/semantik sıralaması DEĞİŞTİRİLMEZ;
+    # BERT yalnızca her adaya ek bir uyum puanı yazar.
+    if bert_dogrulayici is not None and adaylar:
+        try:
+            ilk_adaylar = adaylar[:10]
+
+            puanlanmis_adaylar = (
+                bert_dogrulayici.adaylari_yeniden_sirala(
+                    aciklama=aciklama,
+                    adaylar=ilk_adaylar,
+                )
+            )
+
+            puan_haritasi = {
+                (
+                    aday["neden"],
+                    aday["hasar"],
+                ): aday.get("bert_uyum_puani")
+                for aday in puanlanmis_adaylar
+            }
+
+            for aday in adaylar:
+                aday["bert_uyum_puani"] = puan_haritasi.get(
+                    (
+                        aday["neden"],
+                        aday["hasar"],
+                    )
+                )
+
+            bilgi["bert_dogrulayici_aktif"] = True
+
+        except Exception as hata:
+            bilgi["bert_dogrulayici_aktif"] = False
+            bilgi["bert_dogrulayici_hata"] = str(hata)
+
+    else:
+        bilgi["bert_dogrulayici_aktif"] = False
 
     return adaylar, bilgi
 

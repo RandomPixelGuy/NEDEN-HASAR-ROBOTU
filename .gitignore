@@ -1,0 +1,10 @@
+.DS_Store
+.DS_Store
+__pycache__/
+*.pyc
+cikti/*.pkl
+cikti/*.pt
+cikti/*.bin
+cikti/berturk_modeli/
+cikti/berturk_eslesme_modeli/
+cikti/berturk_crossencoder/

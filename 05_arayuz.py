@@ -148,6 +148,19 @@ def sekme_onerici():
         kod_aciklamasi=kod_aciklamasi,
     )
 
+    if bilgi.get("bert_dogrulayici_aktif"):
+        st.caption(
+            "BERTurk doğrulayıcı deneysel olarak aktif. "
+            "Mevcut öneri sırası korunur; BERT puanı yalnızca karşılaştırma "
+            "amacıyla gösterilir."
+        )
+    elif bilgi.get("bert_dogrulayici_hata"):
+        st.warning(
+            "BERTurk doğrulayıcı yüklenemedi; mevcut tahmin sistemi "
+            "çalışmaya devam ediyor. Hata: "
+            + str(bilgi["bert_dogrulayici_hata"])
+        )
+
     if not adaylar:
         filtre_mesaji = bilgi.get("filtre_sonucu")
 
@@ -206,6 +219,13 @@ def sekme_onerici():
             )
 
         st.progress(min(1.0, aday["nisbi_guc"] / config.NISBI_GUC_YUKSEK))
+
+        bert_puani = aday.get("bert_uyum_puani")
+        if bert_puani is not None:
+            st.caption(
+                f"BERTurk eşleşme uyumu: %{bert_puani * 100:.2f} "
+                "(deneysel; sıralamayı değiştirmez)"
+            )
 
         if secildi:
             motor.secimi_kaydet(
@@ -654,6 +674,28 @@ def main():
         "sikismasini onler. Kapatmayin."
     )
     motor_durumu = motor.motoru_yukle()
+
+    st.sidebar.divider()
+    st.sidebar.write("**BERTurk doğrulayıcı**")
+    try:
+        import bert_dogrulayici as _bert_dogrulayici
+        bert_durumu = _bert_dogrulayici.durum_bilgisi()
+        if bert_durumu.get("hazir"):
+            st.sidebar.success(
+                f"Hazır · cihaz: {bert_durumu.get('cihaz') or 'bilinmiyor'}"
+            )
+            st.sidebar.caption(
+                "Deney modunda yalnızca uyum puanı gösterilir; "
+                "mevcut öneri sırası korunur."
+            )
+        else:
+            st.sidebar.warning(
+                "Hazır değil: "
+                + str(bert_durumu.get("hata") or "model bulunamadı")
+            )
+    except Exception as hata:
+        st.sidebar.warning(f"Yüklenemedi: {hata}")
+
     if motor_durumu.duzeltici is not None:
         ozet = motor_durumu.duzeltici.ozet()
         st.sidebar.divider()
