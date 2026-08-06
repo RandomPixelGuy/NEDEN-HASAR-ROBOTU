@@ -219,7 +219,7 @@ TFIDF_SUBLINEAR   = True    # cok tekrar eden kelimenin etkisini yumusat
 # "direk / direge / diregi / direkler" ayni parcalari paylasir; kok bulmaya
 # (stemming) gerek kalmadan cekim ekleri buyuk olcude hallolur.
 # Autocorrect'ten SONRA bile kalan kucuk farklari da tolere eder.
-KARAKTER_NGRAM_AKTIF = True
+KARAKTER_NGRAM_AKTIF = False
 KARAKTER_NGRAM_ARALIK = (3, 5)
 KARAKTER_MAX_OZELLIK = 20000
 
@@ -313,3 +313,15 @@ SEMANTIK_TETIK_NISBI_GUC = 5.0
 # 0.4 dengeli bir baslangic: SGD'nin jargon bilgisi korunur, semantik
 # katman bosluklari doldurur.
 SEMANTIK_AGIRLIK = 0.4
+
+# FASTTEXT
+FASTTEXT_AKTIF      = True
+FASTTEXT_EPOCH      = 15
+FASTTEXT_LR         = 0.5
+FASTTEXT_WORD_NGRAM = 2
+FASTTEXT_MINN       = 3
+FASTTEXT_MAXN       = 6
+FASTTEXT_DIM        = 100
+FASTTEXT_LOSS       = "softmax"
+FASTTEXT_MIN_COUNT  = 2
+FASTTEXT_THREAD     = None

@@ -54,8 +54,11 @@ class _MotorDurumu:
     """Model, vektorlestirici ve kelime listelerini bellekte tutan tekil nesne."""
 
     def __init__(self):
-        self.model = None
+        self.model = None                # SGD modeli
         self.vektorlestirici = None
+        self.fasttext_modeli = None      # fastText modeli
+        self.fasttext_etiketleri = None
+        self.siniflar = None             # her iki motorda ortak etiket dizisi
         self.elenen = None
         self.korunan = None
         self.yazim = None
@@ -66,14 +69,20 @@ class _MotorDurumu:
         self.rastgele = random.Random()
 
     def hazir_mi(self):
+        if config.MOTOR_TURU == "fasttext":
+            return self.fasttext_modeli is not None
         return self.model is not None
 
     def yukle(self, zorla=False):
         """Diskten yukler. zorla=True ise onbellegi yok sayip yeniden okur."""
         if self.hazir_mi() and not zorla:
             return
-        self.model = ortak.nesne_yukle(config.MODEL_DOSYASI)
-        self.vektorlestirici = ortak.nesne_yukle(config.VEKTORLESTIRICI)
+        if config.MOTOR_TURU == "fasttext":
+            self._fasttext_yukle()
+        else:
+            self.model = ortak.nesne_yukle(config.MODEL_DOSYASI)
+            self.vektorlestirici = ortak.nesne_yukle(config.VEKTORLESTIRICI)
+            self.siniflar = np.asarray(self.model.classes_)
         self.elenen = ortak.elenen_kelimeleri_oku()
         self.korunan = ortak.korunan_kelimeleri_oku()
         self.yazim = ortak.yazim_duzeltmeleri_oku()
@@ -93,6 +102,43 @@ class _MotorDurumu:
                           if config.AUTOCORRECT_AKTIF else None)
         # Ikinci katman (kaskad). Yoksa None kalir, sistem tek katmanla calisir.
         self.semantik = semantik.katman_yukle()
+
+
+    def _fasttext_yukle(self):
+        """
+        fastText modelini yukler.
+
+        fastText kendi ikili bicimini kullanir (pickle degil), bu yuzden
+        ayri bir yukleme yolu var. Etiket haritasi (kod -> "NEDEN || HASAR")
+        yaninda pickle olarak duruyor.
+        """
+        try:
+            import fasttext
+        except ImportError:
+            raise FileNotFoundError(
+                "fasttext kurulu degil. Kurmak icin:\n"
+                "    pip install fasttext-wheel\n"
+                'Alternatif: config.py icinde MOTOR_TURU = "sgd" yapin.'
+            )
+        if not config.FASTTEXT_MODEL_DOSYASI.exists():
+            raise FileNotFoundError(
+                f"fastText modeli bulunamadi: {config.FASTTEXT_MODEL_DOSYASI}\n"
+                "    -> Once 09_fasttext_egit.py calistirilmali."
+            )
+        # fastText her yuklemede stderr'e bilgilendirme uyarisi basar;
+        # arayuzde gurultu yapmasin diye gecici olarak susturuyoruz.
+        import contextlib, io
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.fasttext_modeli = fasttext.load_model(
+                str(config.FASTTEXT_MODEL_DOSYASI))
+        self.fasttext_etiketleri = ortak.nesne_yukle(
+            config.FASTTEXT_ETIKET_DOSYASI)
+        # Etiket dizisini sabitliyoruz: tahminler bu siraya gore hizalanacak
+        self.siniflar = np.asarray([
+            self.fasttext_etiketleri[k.replace("__label__", "")]
+            for k in self.fasttext_modeli.labels
+        ], dtype=object)
+        self._ft_indeks = {e: i for i, e in enumerate(self.siniflar)}
 
 
 _MOTOR = _MotorDurumu()
@@ -149,7 +195,7 @@ def tahmin_et(aciklama, kac_aday=None, min_guven=None,
     bilgi = {"islenmis_metin": "", "temizlenmis_metin": "", "duzeltmeler": [],
              "kesif_modu": False, "aday_havuzu": 0, "en_yuksek_guven": 0.0,
              "en_yuksek_nisbi_guc": 0.0, "zayif_sinyal": True,
-             "katman": "SGD", "semantik_tetiklendi": False}
+             "katman": config.MOTOR_TURU.upper(), "semantik_tetiklendi": False}
 
     if not aciklama or not str(aciklama).strip():
         return [], bilgi
@@ -171,10 +217,30 @@ def tahmin_et(aciklama, kac_aday=None, min_guven=None,
     if not islenmis.strip():
         return [], bilgi
 
-    # --- olasiliklari hesapla ---
-    vektor = _MOTOR.vektorlestirici.transform([islenmis])
-    olasiliklar = _MOTOR.model.predict_proba(vektor)[0]
-    siniflar = _MOTOR.model.classes_
+    # --- olasiliklari hesapla (motor turune gore) ---
+    siniflar = _MOTOR.siniflar
+    if config.MOTOR_TURU == "fasttext":
+        # fastText yalnizca ilk k adayi dondurur; tam dagilimi istiyoruz ki
+        # siparis tipi filtresi ve kaskad ayni sekilde calisabilsin.
+        # DIKKAT: metin TEK BASINA degil, TEK ELEMANLI LISTE olarak
+        # veriliyor. fastText'in tekil-metin yolu numpy 2.x ile uyumsuz
+        # (np.array(..., copy=False) hatasi verir); toplu (batch) yol
+        # sorunsuz calisir. Sonuc ayni, sadece guvenli yoldan gidiyoruz.
+        kodlar, skorlar = _MOTOR.fasttext_modeli.predict(
+            [islenmis.replace("\n", " ")], k=len(siniflar))
+        kodlar, skorlar = kodlar[0], skorlar[0]
+        olasiliklar = np.zeros(len(siniflar), dtype=np.float64)
+        for kod, skor in zip(kodlar, skorlar):
+            etiket = _MOTOR.fasttext_etiketleri.get(kod.replace("__label__", ""))
+            indeks = _MOTOR._ft_indeks.get(etiket)
+            if indeks is not None:
+                olasiliklar[indeks] = float(skor)
+        toplam = olasiliklar.sum()
+        if toplam > 0:
+            olasiliklar = olasiliklar / toplam
+    else:
+        vektor = _MOTOR.vektorlestirici.transform([islenmis])
+        olasiliklar = _MOTOR.model.predict_proba(vektor)[0]
 
     # --- siparis tipi filtresi (varsa aday havuzunu daralt) ---
     izinli = None
@@ -201,7 +267,7 @@ def tahmin_et(aciklama, kac_aday=None, min_guven=None,
     # ------------------------------------------------------------------
     # KASKAD: birinci katmanin guveni dusukse ikinci katman devreye girer
     # ------------------------------------------------------------------
-    bilgi["katman"] = "SGD"
+    bilgi["katman"] = config.MOTOR_TURU.upper()
     if (_MOTOR.semantik is not None
             and getattr(_MOTOR.semantik, "hazir", False)
             and config.SEMANTIK_KATMAN_AKTIF):
@@ -220,7 +286,7 @@ def tahmin_et(aciklama, kac_aday=None, min_guven=None,
                     sem_etiketler, sem_skorlar,
                     config.SEMANTIK_AGIRLIK,
                 )
-                bilgi["katman"] = "SGD + SEMANTIK"
+                bilgi["katman"] = f"{config.MOTOR_TURU.upper()} + SEMANTIK"
                 bilgi["semantik_tetiklendi"] = True
                 bilgi["tetik_nisbi_guc"] = en_yuksek_nisbi
 

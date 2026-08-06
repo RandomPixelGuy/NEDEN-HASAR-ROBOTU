@@ -559,6 +559,7 @@ def main():
         sekme_geri_besleme()
 
     st.sidebar.header("Sistem")
+    st.sidebar.write(f"Motor: **{config.MOTOR_TURU}**")
     st.sidebar.write(f"Aday havuzu: **{len(neden_listesi_getir())}** Neden")
     st.sidebar.write(f"**{len(hasar_listesi_getir())}** Hasar")
     st.sidebar.write(f"Kesif orani: **%{100*config.KESIF_ORANI:.0f}**")
