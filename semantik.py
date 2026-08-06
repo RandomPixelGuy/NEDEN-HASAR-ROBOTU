@@ -173,6 +173,56 @@ class SemantikKatman:
             return self.etiketler, None
         return self.etiketler, benzerlik / toplam
 
+        # ------------------------------------------------------------------
+    def skorla_adaylar(self, metin, izinli_etiketler=None):
+        """
+        Metni semantik olarak puanlar.
+
+        izinli_etiketler verilirse yalnızca seçilen katalog türü +
+        kod açıklaması altında izin verilen Neden-Hasar çiftlerini
+        değerlendirir.
+
+        Doner:
+            (etiketler, skorlar)
+
+        skorlar 0-1 aralığındadır ve toplamları 1'dir.
+        """
+        etiketler, skorlar = self.skorla(metin)
+
+        if skorlar is None:
+            return [], None
+
+        # Filtre verilmediyse tüm semantik etiketleri döndür.
+        if not izinli_etiketler:
+            return list(etiketler), skorlar
+
+        izinli_kume = {str(etiket) for etiket in izinli_etiketler}
+
+        secilen_etiketler = []
+        secilen_skorlar = []
+
+        for etiket, skor in zip(etiketler, skorlar):
+            if str(etiket) in izinli_kume:
+                secilen_etiketler.append(str(etiket))
+                secilen_skorlar.append(float(skor))
+
+        if not secilen_etiketler:
+            return [], None
+
+        secilen_skorlar = np.asarray(
+            secilen_skorlar,
+            dtype=np.float64,
+        )
+
+        toplam = secilen_skorlar.sum()
+        if toplam <= 0:
+            return [], None
+
+        secilen_skorlar = secilen_skorlar / toplam
+
+        return secilen_etiketler, secilen_skorlar
+    
+
     # ------------------------------------------------------------------
     def __getstate__(self):
         """

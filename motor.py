@@ -127,73 +127,64 @@ def tahmin_et(
     kesif_uygula=True,
 ):
     """
-    ANA FONKSIYON.
+    Ana tahmin fonksiyonu.
 
-    GIRDI
-        aciklama (str)      : sahadaki calisanin yazdigi serbest metin
-        kac_aday (int)      : kac aday dondurulecek (None -> config)
-        min_guven (float)   : bu esigin altindaki adaylar gosterilmez
-        katalog_turu (str)  : siparisin katalog turu
-        kod_aciklamasi (str): siparisin kod aciklamasi
-        siparis_tipi (str)  : eski kodla uyumluluk icin kod aciklamasi
-        kesif_uygula (bool) : geri besleme dongusu korumasi devrede mi
-
-    CIKTI
-        (adaylar, bilgi) ikilisi.
-
-        adaylar: sozluk listesi, guvene gore azalan sirada
-            [{"neden": "...", "hasar": "...", "guven": 0.72, "sira": 1}, ...]
-
-        bilgi: tahmin hakkinda meta veri
-            {"islenmis_metin": "...",     # modelin gercekte gordugu metin
-             "kesif_modu": False,          # siralama karistirildi mi
-             "aday_havuzu": 897,           # kac aday degerlendirildi
-             "en_yuksek_guven": 0.72}
+    Akis:
+      1. Metni temizler.
+      2. Klasik modeli calistirir.
+      3. Katalog turu + kod aciklamasina gore izinli havuzu bulur.
+      4. Klasik modelin puanlarini bu havuzla sinirlar.
+      5. Gerekirse semantik katmani sadece izinli havuzda calistirir.
+      6. Klasik ve semantik adaylari tek listede birlestirir.
     """
     _MOTOR.yukle()
 
     kac_aday = kac_aday or config.VARSAYILAN_ADAY_SAYISI
     min_guven = config.MIN_GUVEN_ESIGI if min_guven is None else min_guven
 
-    bilgi = {"islenmis_metin": "", "temizlenmis_metin": "", "duzeltmeler": [],
-             "kesif_modu": False, "aday_havuzu": 0, "en_yuksek_guven": 0.0,
-             "en_yuksek_nisbi_guc": 0.0, "zayif_sinyal": True,
-             "katman": "SGD", "semantik_tetiklendi": False}
+    bilgi = {
+        "islenmis_metin": "",
+        "temizlenmis_metin": "",
+        "duzeltmeler": [],
+        "kesif_modu": False,
+        "aday_havuzu": 0,
+        "en_yuksek_guven": 0.0,
+        "en_yuksek_nisbi_guc": 0.0,
+        "zayif_sinyal": True,
+        "katman": "SGD",
+        "semantik_tetiklendi": False,
+        "filtre_turu": "FILTRE_YOK",
+        "katalog_turu": katalog_turu,
+        "kod_aciklamasi": kod_aciklamasi,
+    }
 
     if not aciklama or not str(aciklama).strip():
         return [], bilgi
 
-    # --- metni modelin gordugu hale getir (egitimdekiyle AYNI islem) ---
+    if kod_aciklamasi is None and siparis_tipi is not None:
+        kod_aciklamasi = siparis_tipi
+        bilgi["kod_aciklamasi"] = kod_aciklamasi
+
     temizlenmis = ortak.metin_temizle(
-        aciklama, _MOTOR.elenen, _MOTOR.korunan, _MOTOR.yazim
+        aciklama,
+        _MOTOR.elenen,
+        _MOTOR.korunan,
+        _MOTOR.yazim,
     )
     bilgi["temizlenmis_metin"] = temizlenmis
 
-    # Yazim duzeltme - egitimdekiyle BIREBIR ayni duzeltici
     if _MOTOR.duzeltici is not None:
         islenmis, duzeltmeler = _MOTOR.duzeltici.duzelt_metin(temizlenmis)
         bilgi["duzeltmeler"] = duzeltmeler
     else:
-        islenmis, bilgi["duzeltmeler"] = temizlenmis, []
+        islenmis = temizlenmis
 
     bilgi["islenmis_metin"] = islenmis
+
     if not islenmis.strip():
         return [], bilgi
 
-    # --- olasiliklari hesapla ---
-    vektor = _MOTOR.vektorlestirici.transform([islenmis])
-    olasiliklar = _MOTOR.model.predict_proba(vektor)[0]
-    siniflar = _MOTOR.model.classes_
-
-    # --- siparis tipi filtresi (varsa aday havuzunu daralt) ---
-        # --- katalog turu + kod aciklamasi filtresi -------------------------
-    # Eski arayuz siparis_tipi adini kullaniyordu.
-    # Yeni kodda bu alan kod_aciklamasi olarak adlandiriliyor.
-    if kod_aciklamasi is None and siparis_tipi is not None:
-        kod_aciklamasi = siparis_tipi
-
     izinli = None
-    filtre_turu = "FILTRE_YOK"
 
     if _MOTOR.kisit:
         katalog_anahtari = (
@@ -207,8 +198,6 @@ def tahmin_et(
             else None
         )
 
-        # En guclu filtre:
-        # katalog turu + kod aciklamasi birlikte biliniyor.
         if (
             katalog_anahtari
             and kod_anahtari
@@ -216,19 +205,15 @@ def tahmin_et(
         ):
             ciftler = _MOTOR.kisit[
                 "tur_ve_tipe_gore_ciftler"
-            ].get(
-                (katalog_anahtari, kod_anahtari)
-            )
+            ].get((katalog_anahtari, kod_anahtari))
 
             if ciftler:
                 izinli = {
                     f"{neden} || {hasar}"
                     for neden, hasar in ciftler
                 }
-                filtre_turu = "KATALOG_TURU_VE_KOD_ACIKLAMASI"
+                bilgi["filtre_turu"] = "KATALOG_TURU_VE_KOD_ACIKLAMASI"
 
-        # Katalog turu yoksa eski davranisa geri don:
-        # yalnizca kod aciklamasina gore filtrele.
         if (
             izinli is None
             and kod_anahtari
@@ -243,122 +228,133 @@ def tahmin_et(
                     f"{neden} || {hasar}"
                     for neden, hasar in ciftler
                 }
-                filtre_turu = "SADECE_KOD_ACIKLAMASI"
+                bilgi["filtre_turu"] = "SADECE_KOD_ACIKLAMASI"
 
-    # Model yalnizca egitimde gordugu siniflari uretebilir.
-    # Bu nedenle katalog havuzu ile model siniflarinin kesisimini aliyoruz.
-    if izinli:
-        maske = np.array(
-            [str(sinif) in izinli for sinif in siniflar],
+    if katalog_turu and kod_aciklamasi and izinli is None:
+        bilgi["filtre_sonucu"] = (
+            "Secilen katalog turu ve kod aciklamasi icin "
+            "katalogda izinli bir neden-hasar cifti bulunamadi."
+        )
+        return [], bilgi
+
+    vektor = _MOTOR.vektorlestirici.transform([islenmis])
+    sgd_olasiliklari = _MOTOR.model.predict_proba(vektor)[0]
+    sgd_siniflari = np.asarray(_MOTOR.model.classes_, dtype=object)
+
+    if izinli is not None:
+        sgd_maske = np.array(
+            [str(etiket) in izinli for etiket in sgd_siniflari],
             dtype=bool,
         )
+        sgd_olasiliklari = np.where(
+            sgd_maske,
+            sgd_olasiliklari,
+            0.0,
+        )
+        toplam = float(sgd_olasiliklari.sum())
+        if toplam > 0:
+            sgd_olasiliklari = sgd_olasiliklari / toplam
+    else:
+        sgd_maske = np.ones(len(sgd_siniflari), dtype=bool)
 
-        if maske.any():
-            olasiliklar = np.where(
-                maske,
-                olasiliklar,
-                0.0,
+    sgd_aday_sayisi = int(sgd_maske.sum())
+    sgd_en_yuksek = (
+        float(sgd_olasiliklari.max())
+        if sgd_olasiliklari.size
+        else 0.0
+    )
+    sgd_nisbi = sgd_en_yuksek * max(1, sgd_aday_sayisi)
+
+    sem_etiketler = []
+    sem_skorlar = None
+
+    if (
+        _MOTOR.semantik is not None
+        and getattr(_MOTOR.semantik, "hazir", False)
+        and config.SEMANTIK_KATMAN_AKTIF
+    ):
+        if (
+            sgd_aday_sayisi == 0
+            or sgd_nisbi < config.SEMANTIK_TETIK_NISBI_GUC
+        ):
+            sem_etiketler, sem_skorlar = _MOTOR.semantik.skorla_adaylar(
+                aciklama,
+                izinli_etiketler=izinli,
             )
 
-            toplam = olasiliklar.sum()
-            if toplam > 0:
-                olasiliklar = olasiliklar / toplam
-
-            bilgi["aday_havuzu"] = int(maske.sum())
-        else:
-            # Secilen hiyerarside izinli cift var ama model
-            # bu ciftlerden hicbirini egitimde gormemis.
-            olasiliklar = np.zeros_like(olasiliklar)
-            bilgi["aday_havuzu"] = 0
-    else:
-        maske = np.ones(len(siniflar), dtype=bool)
-        bilgi["aday_havuzu"] = len(siniflar)
-
-    bilgi["filtre_turu"] = filtre_turu
-    bilgi["katalog_turu"] = katalog_turu
-    bilgi["kod_aciklamasi"] = kod_aciklamasi
-
-    # --- en iyi adaylari sec ---
-    # ------------------------------------------------------------------
-    # KASKAD: birinci katmanin guveni dusukse ikinci katman devreye girer
-    # ------------------------------------------------------------------
-    bilgi["katman"] = "SGD"
-    if (_MOTOR.semantik is not None
-            and getattr(_MOTOR.semantik, "hazir", False)
-            and config.SEMANTIK_KATMAN_AKTIF):
-        # Nisbi guc: olasiligi rastgele seviyesine bolerek olcuyoruz
-        sinif_sayisi_gecici = max(1, bilgi["aday_havuzu"])
-        en_yuksek_nisbi = float(olasiliklar.max()) * sinif_sayisi_gecici
-
-        if en_yuksek_nisbi < config.SEMANTIK_TETIK_NISBI_GUC:
-            # Semantik katman islenmis metni degil HAM metni gorur:
-            # dolgu kelimeleri de anlam tasir, gomme modeli onlardan
-            # yararlanir (SGD'nin aksine).
-            sem_etiketler, sem_skorlar = _MOTOR.semantik.skorla(aciklama)
-            if sem_skorlar is not None:
-                olasiliklar = semantik.skorlari_birlestir(
-                    siniflar, olasiliklar,
-                    sem_etiketler, sem_skorlar,
-                    config.SEMANTIK_AGIRLIK,
+            if sem_skorlar is not None and len(sem_etiketler) > 0:
+                bilgi["katman"] = (
+                    "SEMANTIK"
+                    if sgd_aday_sayisi == 0
+                    else "SGD + SEMANTIK"
                 )
-                                # Semantik katman filtre disindaki siniflara yeniden
-                # puan vermis olabilir. Hiyerarsi maskesini tekrar uygula.
-                if izinli is not None:
-                    olasiliklar = np.where(
-                        maske,
-                        olasiliklar,
-                        0.0,
-                    )
-
-                    toplam = olasiliklar.sum()
-                    if toplam > 0:
-                        olasiliklar = olasiliklar / toplam
-                bilgi["katman"] = "SGD + SEMANTIK"
                 bilgi["semantik_tetiklendi"] = True
-                bilgi["tetik_nisbi_guc"] = en_yuksek_nisbi
-        if bilgi["aday_havuzu"] == 0 or olasiliklar.sum() <= 0:
-            bilgi["filtre_sonucu"] = (
-            "Secilen katalog turu ve kod aciklamasi altinda "
-            "modelin egitimde gordugu bir neden-hasar cifti yok."
-        )
-        return [], bilgi
-        # Filtre uygulandiktan sonra modelin bildigi hicbir izinli sinif
-    # kalmadiysa rastgele/ilgisiz aday gostermeyelim.
-    if bilgi["aday_havuzu"] == 0 or float(olasiliklar.sum()) <= 0:
+                bilgi["tetik_nisbi_guc"] = sgd_nisbi
+
+    skor_haritasi = {}
+
+    for etiket, skor in zip(sgd_siniflari, sgd_olasiliklari):
+        skor = float(skor)
+        if skor > 0:
+            skor_haritasi[str(etiket)] = (
+                (1.0 - config.SEMANTIK_AGIRLIK) * skor
+                if sem_skorlar is not None
+                else skor
+            )
+
+    if sem_skorlar is not None:
+        for etiket, skor in zip(sem_etiketler, sem_skorlar):
+            etiket = str(etiket)
+            semantik_payi = config.SEMANTIK_AGIRLIK * float(skor)
+            skor_haritasi[etiket] = (
+                skor_haritasi.get(etiket, 0.0)
+                + semantik_payi
+            )
+
+    if not skor_haritasi:
         bilgi["filtre_sonucu"] = (
             "Secilen katalog turu ve kod aciklamasi altinda "
-            "modelin egitimde gordugu bir neden-hasar cifti yok."
+            "modelin veya semantik katmanin onerebildigi bir "
+            "neden-hasar cifti bulunamadi."
         )
-        bilgi["zayif_sinyal"] = True
         return [], bilgi
 
-    kac = min(kac_aday, len(siniflar))
-    en_iyi = np.argsort(-olasiliklar)[:kac]
+    toplam = sum(skor_haritasi.values())
+    if toplam <= 0:
+        return [], bilgi
 
-    # NISBI GUC: olasiligi rastgele seviyesine bolerek olcuyoruz.
-    # 894 sinifta rastgele = %0.11. %5'lik bir tahmin rastgeleden 45 kat iyi.
-    # Mutlak yuzdeye bakip "dusuk" demek bu yuzden yaniltici olur.
-    sinif_sayisi = max(1, bilgi["aday_havuzu"])
+    skor_haritasi = {
+        etiket: skor / toplam
+        for etiket, skor in skor_haritasi.items()
+    }
+
+    sirali = sorted(
+        skor_haritasi.items(),
+        key=lambda x: x[1],
+        reverse=True,
+    )
+
+    bilgi["aday_havuzu"] = len(skor_haritasi)
 
     adaylar = []
-    for sayac, indeks in enumerate(en_iyi):
-        guven = float(olasiliklar[indeks])
-        # Esigi gecemeyen adaylari at - AMA ekrani bos birakma.
-        if (guven < min_guven
-                and sayac >= config.HER_ZAMAN_GOSTERILECEK_ADAY):
+
+    for sayac, (etiket, guven) in enumerate(sirali[:kac_aday]):
+        if (
+            guven < min_guven
+            and sayac >= config.HER_ZAMAN_GOSTERILECEK_ADAY
+        ):
             continue
-        etiket = str(siniflar[indeks])
+
         if " || " in etiket:
             neden, hasar = etiket.split(" || ", 1)
         else:
             neden, hasar = etiket, ""
+
         adaylar.append({
             "neden": neden,
             "hasar": hasar,
-            "guven": guven,
-            "nisbi_guc": guven * sinif_sayisi,
-            # "KATALOG"    -> resmi katalogda var
-            # "GOZLEMLENEN"-> katalogda yok, sahada duzenli kullanilmis
+            "guven": float(guven),
+            "nisbi_guc": float(guven) * max(1, len(skor_haritasi)),
             "kaynak": _MOTOR.cift_kaynagi.get(etiket, "KATALOG"),
         })
 
@@ -366,13 +362,16 @@ def tahmin_et(
         bilgi["en_yuksek_guven"] = adaylar[0]["guven"]
         bilgi["en_yuksek_nisbi_guc"] = adaylar[0]["nisbi_guc"]
         bilgi["zayif_sinyal"] = (
-            adaylar[0]["nisbi_guc"] < config.DUSUK_GUVEN_UYARISI_NISBI
+            adaylar[0]["nisbi_guc"]
+            < config.DUSUK_GUVEN_UYARISI_NISBI
         )
 
-    # --- kesif: geri besleme dongusu korumasi ---
-    if (kesif_uygula and config.KESIF_ORANI > 0
-            and len(adaylar) > 1
-            and _MOTOR.rastgele.random() < config.KESIF_ORANI):
+    if (
+        kesif_uygula
+        and config.KESIF_ORANI > 0
+        and len(adaylar) > 1
+        and _MOTOR.rastgele.random() < config.KESIF_ORANI
+    ):
         _MOTOR.rastgele.shuffle(adaylar)
         bilgi["kesif_modu"] = True
 
@@ -420,5 +419,3 @@ def secimi_kaydet(aciklama, adaylar, secilen_sira, secilen_neden,
             f"{ilk.get('guven', 0):.4f}",
             int(bool(kesif_modu)),
         ])
-
-

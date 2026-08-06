@@ -41,11 +41,18 @@ def main():
         print("Sistem bu katman olmadan da tam calisir.")
         return
 
-    # Modelin ogrendigi etiketleri al - semantik katman SADECE bunlar
-    # uzerinde calisir, boylece katalog kisiti asla delinmez.
-    model = ortak.nesne_yukle(config.MODEL_DOSYASI)
-    etiketler = list(model.classes_)
-    print(f"Modelin bildigi cift sayisi: {len(etiketler):,}")
+    # Semantik katman klasik modelin bildigi siniflarla sinirli kalmasin.
+    # Katalogdaki tum gecerli Neden-Hasar ciftlerinin adlarini gomuyoruz.
+    kisit = ortak.nesne_yukle(config.KATALOG_CIKTI)
+
+    etiketler = sorted(
+        {
+            f"{neden} || {hasar}"
+            for neden, hasar in kisit["ciftler"]
+        }
+    )
+
+    print(f"Katalogdaki semantik aday sayisi: {len(etiketler):,}")
 
     print(f"\nGomme modeli yukleniyor: {config.SEMANTIK_MODEL}")
     print("(Ilk calistirmada internetten indirilir, birkac dakika surebilir.)")
