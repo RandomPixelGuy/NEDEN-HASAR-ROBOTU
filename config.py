@@ -314,6 +314,10 @@ SEMANTIK_TETIK_NISBI_GUC = 5.0
 # katman bosluklari doldurur.
 SEMANTIK_AGIRLIK = 0.4
 
+
+# ==========================================================================
+# 8) FASTTEXT 
+# ==========================================================================
 # FASTTEXT
 FASTTEXT_AKTIF      = True
 FASTTEXT_EPOCH      = 15
@@ -325,3 +329,7 @@ FASTTEXT_DIM        = 100
 FASTTEXT_LOSS       = "softmax"
 FASTTEXT_MIN_COUNT  = 2
 FASTTEXT_THREAD     = None
+MOTOR_TURU = "fasttext"
+
+FASTTEXT_MODEL_DOSYASI   = CIKTI_KLASORU / "fasttext_model.bin"
+FASTTEXT_ETIKET_DOSYASI  = CIKTI_KLASORU / "fasttext_etiketler.pkl"
