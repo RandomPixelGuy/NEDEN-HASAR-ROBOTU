@@ -234,6 +234,53 @@ def yazim_duzeltmeleri_yaz(sozluk):
 
 
 # ==========================================================================
+# 3b) KOD ACIKLAMALARI / ES ANLAMLILAR  (ikinci katman icin)
+# ==========================================================================
+# Ikinci katman (BERTurk gomme modeli) kod ADINI okur ve calisanin
+# cumlesiyle anlam benzerligine bakar. Kod adi tek kelimeyse anlam agi dar
+# olur; es anlamlilar eklenince cok genisler.
+#
+#   "HIRSIZLIK"  tek basina  -> "kablo calinmis" ile orta duzeyde eslesir
+#   "hirsizlik, calinma, calinti, kablo calindi, trafo sokuldu"
+#                            -> ayni cumleyle cok daha guclu eslesir
+#
+# ANAHTAR: tek bir kod adi (Neden VEYA Hasar). Cift degil.
+# DEGER  : dogal Turkce, virgulle ayrilmis es anlamli/aciklama metni.
+#
+# Buraya kod EKLEMEK zorunlu degildir; yazmadiginiz kodlar icin kodun kendi
+# adi kullanilir. Sadece "sahada bambaska kelimelerle anlatiliyor" dediginiz
+# kodlari yazmaniz yeter - kazanc oradan gelir.
+VARSAYILAN_KOD_ACIKLAMALARI = {
+    "HIRSIZLIK": "hirsizlik, calinma, calinti, calindi, kablo calinmasi, "
+                 "trafo calinmasi, iletken sokulup goturulmesi, sirkat",
+    "OLUMSUZ HAVA SARTLARI": "olumsuz hava sartlari, firtina, siddetli ruzgar, "
+                             "kar, buzlanma, yildirim, dolu, saganak yagmur",
+    "AGAC VE DIS ETKENLER": "agac ve dis etkenler, agac dali, dal temasi, "
+                            "agac devrilmesi, bitki ortusu, hayvan temasi, kus",
+    "3. SAHIS KAYNAKLI HASAR": "ucuncu sahis kaynakli hasar, kepce carpmasi, "
+                               "is makinesi, kazi calismasi, arac carpmasi, "
+                               "insaat firmasi hatasi",
+    "DOGAL AFET": "dogal afet, deprem, sel, heyelan, yangin, cig",
+}
+
+
+def kod_aciklamalari_oku():
+    """
+    Kod adi -> aciklama metni. Anahtarlar kod_normalize edilmis halde doner
+    ki katalogdaki yazimla birebir eslessin.
+    """
+    sozluk = _json_oku(config.KOD_ACIKLAMALARI_DOSYASI,
+                       VARSAYILAN_KOD_ACIKLAMALARI)
+    return {kod_normalize(k): str(v).strip()
+            for k, v in sozluk.items() if str(v).strip()}
+
+
+def kod_aciklamalari_yaz(sozluk):
+    _json_yaz(config.KOD_ACIKLAMALARI_DOSYASI,
+              {kod_normalize(k): str(v).strip() for k, v in sozluk.items()})
+
+
+# ==========================================================================
 # 4) METIN TEMIZLEME
 # ==========================================================================
 _SAYI_DESENI = re.compile(r"\b\d[\d.,/-]*\b")

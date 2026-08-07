@@ -39,9 +39,19 @@ KATALOG_EXCEL      = CIKTI_KLASORU / "katalog_ozet.xlsx"
 VERI_TEMIZ         = CIKTI_KLASORU / "veri_temiz.pkl"
 VERI_SORUNLU_EXCEL = CIKTI_KLASORU / "sorunlu_satirlar.xlsx"
 HAZIRLIK_RAPORU    = CIKTI_KLASORU / "01_02_hazirlik_raporu.txt"
+# --- SGD hatti (MOTOR_TURU = "sgd" iken kullanilir) ---
 MODEL_DOSYASI      = CIKTI_KLASORU / "model.pkl"
 VEKTORLESTIRICI    = CIKTI_KLASORU / "vektorlestirici.pkl"
 MODEL_RAPORU       = CIKTI_KLASORU / "03_model_raporu.txt"
+# --- fastText hatti (MOTOR_TURU = "fasttext" iken kullanilir) ---
+# fastText kendi ikili bicimini kullanir (pickle degil), bu yuzden .bin.
+# Etiket haritasi (kod -> "NEDEN || HASAR") yaninda pickle olarak durur.
+FASTTEXT_MODEL_DOSYASI  = CIKTI_KLASORU / "fasttext_model.bin"
+FASTTEXT_ETIKET_DOSYASI = CIKTI_KLASORU / "fasttext_etiketler.pkl"
+FASTTEXT_RAPORU         = CIKTI_KLASORU / "09_fasttext_raporu.txt"
+# --- BERTurk hatti (henuz yok - bkz. bolum 5) ---
+BERTURK_MODEL_KLASORU   = CIKTI_KLASORU / "berturk_model"
+BERTURK_ETIKET_DOSYASI  = CIKTI_KLASORU / "berturk_etiketler.pkl"
 KELIME_ONERI_EXCEL = CIKTI_KLASORU / "kelime_onerileri.xlsx"
 DUZELTICI_DOSYASI  = CIKTI_KLASORU / "duzeltici.pkl"
 SEMANTIK_DOSYASI   = CIKTI_KLASORU / "semantik_katman.pkl"
@@ -51,6 +61,14 @@ DUZELTME_RAPORU    = CIKTI_KLASORU / "02_duzeltme_ornekleri.xlsx"
 ELENEN_KELIMELER_DOSYASI  = AYAR_KLASORU / "elenen_kelimeler.json"
 KORUNAN_KELIMELER_DOSYASI = AYAR_KLASORU / "korunan_kelimeler.json"
 YAZIM_DUZELTME_DOSYASI    = AYAR_KLASORU / "yazim_duzeltme.json"
+
+# Kod adi -> dogal Turkce aciklama / es anlamlilar.
+# IKINCI KATMANIN EN ONEMLI AYAR DOSYASI: gomme modeli kod adini degil bu
+# metni gorur. "HIRSIZLIK" tek basina bir kelime; "hirsizlik, calinma,
+# calinti, kablo calindi, trafo sokuldu" ise cok daha genis bir anlam agi
+# kurar ve sahadaki "calinmis" ifadesiyle eslesme sansi cok artar.
+# Degistirdikten sonra: python 07_semantik_hazirla.py
+KOD_ACIKLAMALARI_DOSYASI  = AYAR_KLASORU / "kod_aciklamalari.json"
 
 # --- GERI BESLEME GUNLUGU --------------------------------------------------
 SECIM_GUNLUGU = KAYIT_KLASORU / "secim_gunlugu.csv"
@@ -201,12 +219,52 @@ MIN_KELIME_UZUNLUGU = 3
 
 
 # ==========================================================================
-# 5) MODEL AYARLARI  (Asama 03)
+# 5) MOTOR SECIMI  —  TAHMINI HANGI MODEL YAPACAK
 # ==========================================================================
-# Degisiklik sonrasi: 03 yeniden calistirilir.
+# Bu projedeki TEK anahtar ayar. Arayuz, 04_tahmin.py ve motor.py hepsi
+# buraya bakar; baska hicbir dosyada degisiklik gerekmez.
+#
+#   "fasttext" : URETIM VARSAYILANI. Alt-kelime (subword) n-gramlariyla
+#                calisir; Turkce eklemeli oldugu icin "baglanti/baglantisi/
+#                baglantinin" ayni parcalari paylasir, stemming gerekmez.
+#                Hazirlik: python 09_fasttext_egit.py
+#                Gerekli : pip install fasttext-wheel
+#
+#   "sgd"      : ESKI HAT. TF-IDF + SGDClassifier. Silinmedi, kapatildi -
+#                bu satiri "sgd" yapmak eski surume geri donmek icin yeterli.
+#                Hazirlik: python 03_model_egit.py
+#
+#   "berturk"  : HENUZ YOK. fastText yetersiz kalirsa eklenecek transformer
+#                hatti. Su an secilirse motor anlasilir bir hata verir;
+#                arayuz cokmez. Eklemek icin motor.py icindeki
+#                BerturkMotoru sinifini doldurmak yeterli - baska hicbir
+#                yere dokunulmaz.
+#
+# DIKKAT: motoru degistirdikten sonra arayuzu yeniden baslatin ya da
+# kenar cubugundaki "Modeli yeniden yukle" dugmesine basin. Motor turu
+# degistiginde model kendiliginden yeniden yuklenir.
+MOTOR_TURU = "berturk"
+
+# Gecerli degerler - yanlis yazim erken ve anlasilir bir hata verir.
+MOTOR_SECENEKLERI = ("fasttext", "sgd", "berturk")
+
+
+# ==========================================================================
+# 5a) EGITIM/TEST BOLMESI  (tum motorlar icin ortak)
+# ==========================================================================
+# Ayni bolme her motorda kullanilir; ancak boyle karsilastirilabilirler.
 
 TEST_ORANI    = 0.2    # verinin %20'si test icin ayrilir
 RASTGELE_TOHUM = 42    # ayni sonucu tekrar uretebilmek icin sabit
+
+
+# ==========================================================================
+# 5b) SGD HATTI AYARLARI  (yalnizca MOTOR_TURU = "sgd" iken okunur)
+# ==========================================================================
+# MOTOR_TURU = "fasttext" ise bu bolumun tamami olu ayardir; degistirmek
+# hicbir seye etki etmez. Tek istisna: etiket_denetim.py bu TFIDF_*
+# degerlerini kendi capraz dogrulama modeli icin okur - o yuzden bolum
+# SGD kapaliyken de silinmedi.
 
 # TF-IDF
 TFIDF_MAX_OZELLIK = 30000   # sozlukteki en fazla kelime sayisi
@@ -223,14 +281,21 @@ KARAKTER_NGRAM_AKTIF = False
 KARAKTER_NGRAM_ARALIK = (3, 5)
 KARAKTER_MAX_OZELLIK = 20000
 
-# --- Siniflandirici secimi ------------------------------------------------
+# --- SGD hattinin ic siniflandirici secimi --------------------------------
+# DIKKAT: bu ayar MOTOR_TURU ile karistirilmamalidir. MOTOR_TURU hangi
+# HATTIN kullanilacagini secer; bu ise SGD hattinin ICINDE hangi
+# siniflandiricinin egitilecegini belirler (03_model_egit.py okur).
+#
 #   "sgd"      : SGDClassifier. Cok hizli, buyuk veride tercih edilir.
 #                Siralamasi iyidir ama URETTIGI OLASILIKLAR KALIBRE DEGILDIR:
 #                "%0.5" dedigi bir tahmin aslinda dogru olabilir. Bu yuzden
 #                arayuz mutlak yuzde yerine NISBI GUC gosterir.
 #   "logistic" : LogisticRegression. Daha yavas (buyuk veride dakikalar) ama
-#                olasiliklari cok daha gercekci. Nihai urunde bunu tercih edin.
-MODEL_TURU = "sgd"
+#                olasiliklari cok daha gercekci.
+SGD_SINIFLANDIRICI = "sgd"
+
+# Geriye donuk uyumluluk: eski adiyla da okunabilsin (03 ve README).
+MODEL_TURU = SGD_SINIFLANDIRICI
 
 MODEL_MAX_ITER      = 60
 MODEL_SINIF_AGIRLIK = "balanced"  # dengesiz siniflar icin; None da olabilir
@@ -276,67 +341,125 @@ KESIF_ORANI = 0.03   # %3. 0.0 yazarsaniz kesif kapanir (tavsiye edilmez).
 SECIMLERI_KAYDET = True
 
 
+
 # ==========================================================================
-# 7) SEMANTIK KASKAD (IKINCI KATMAN)  —  Asama 07
+# 7) BERTURK ANLAM KATMANI (IKINCI KATMAN)  —  Asama 07
 # ==========================================================================
-# MIMARI
-#   SGD (birinci katman) tum trafigi karsilar.
-#   Guven yeterliyse karar orada biter; ikinci katman hic calismaz.
-#   Guven dusukse SEMANTIK KATMAN devreye girer (vakalarin kucuk bir kismi).
+# COZDUGU PROBLEM
+#   Birinci katman (fastText veya SGD) sadece VERIDE GORDUGU kelimeleri
+#   bilir. Tablo-1'de "calinti" kelimesi hic gecmiyorsa, o kelime ikisi icin
+#   de yok hukmundedir. "kablo calinmis" cumlesinde geriye "kablo" kalir ve
+#   sistem KABLO ARIZA'yi yuksek guvenle onerir - EMIN VE YANLIS.
 #
-# NEDEN FINE-TUNING DEGIL
-#   BERTurk'u kendi verinizle ince ayar yaparsaniz o da AYNI veriden ogrenir.
-#   HIRSIZLIK icin sifir ornek varsa fine-tune edilmis model de sifir
-#   ornekten ogrenemez. Ise yarayan sey modelin DONDURULMUS hali: degeri
-#   sizin verinizden degil, onceden gordugu milyonlarca Turkce cumleden
-#   geliyor. Fine-tune ederseniz bu bilgiyi bozarsiniz.
+#   BERTurk ise milyonlarca Turkce cumleyle onceden egitildi. Orada
+#   "calinti", "calinma", "hirsizlik" surekli birlikte gecer; temsilleri
+#   birbirine yakin. Bu bilgi SIZIN VERINIZDEN GELMIYOR, o yuzden veride
+#   ornek olmamasi sorun degil.
+#
+# NEDEN INCE AYAR (FINE-TUNE) DEGIL, DONDURULMUS MODEL
+#   BERTurk'u tablo-1 ile ince ayar yaparsaniz o da AYNI veriden ogrenir ve
+#   ayni bosluga duser - sadece daha pahali sekilde. Ise yarayan sey modelin
+#   DONDURULMUS hali. Bu yuzden bu katman EGITILMEZ, sadece hazirlanir (07).
+#
+# NEDEN IKINCI KATMAN, BIRINCI DEGIL
+#   Bu katman jargonu bilmez: "REKORTMAN (YBH) ARIZA", "SDK/DAGITIM PANO ICI
+#   ARIZA" gunluk Turkce'de yok. Birinci katmanin yerine gecerse jargon
+#   kodlarda cok kaybedersiniz. Boslugu doldurur, yerini almaz.
+#   Yine de her tahminde harmanlamak isterseniz: SEMANTIK_MOD = "her_zaman".
 #
 # KURULUM
 #   pip install sentence-transformers
 #   python 07_semantik_hazirla.py
 #
-# Kurulu degilse veya 07 calistirilmamissa sistem eskisi gibi calisir;
-# kaskad sessizce devre disi kalir. 00-06 hattina hicbir sey olmaz.
+# Kurulu degilse veya 07 calistirilmamissa sistem tek katmanla calisir;
+# katman sessizce devre disi kalir. Ana hatta hicbir sey olmaz.
 
-SEMANTIK_KATMAN_AKTIF = True    # acmak icin True yapip 07'yi calistirin
+SEMANTIK_KATMAN_AKTIF = True    # TEK AC/KAPA ANAHTARI
 
-SEMANTIK_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
-# Turkce'ye ozel alternatif (daha iyi olabilir, HuggingFace'te aratin):
-#   "emrecan/bert-base-turkish-cased-mean-nli-stsb-tr"
+# Gomme modeli. Varsayilan BERTurk tabanli ve Turkce cumle benzerligi icin
+# egitilmis olan; "calinti <-> hirsizlik" bagini kuran model budur.
+SEMANTIK_MODEL = str(PROJE_KOK / "modeller" / "berturk-sts")
+# Alternatif (daha kucuk/hizli ama Turkce'de zayif):
+#   "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
+# --- NE ZAMAN DEVREYE GIRSIN --------------------------------------------
+#   "kaskad"     : sadece asagidaki tetikler saglaninca (VARSAYILAN, hizli)
+#   "her_zaman"  : her tahminde harmanlanir (yavas; her sorguda gomme
+#                  hesaplanir - pratikte "1.5. katman" gibi calisir)
+SEMANTIK_MOD = "kaskad"
+
+# --- TETIK 1: DUSUK GUVEN ------------------------------------------------
 # Birinci katmanin nisbi gucu bunun ALTINDAYSA ikinci katman devreye girer.
-# Yuksek deger = daha sik devreye girer (yavas ama kapsayici)
-# Dusuk deger  = nadiren devreye girer (hizli, sadece en zor vakalar)
-SEMANTIK_TETIK_NISBI_GUC = 5.0
+# ESIK MOTORA GORE DEGISIR - tek sayi yazmak yanlis olur. SGD'nin
+# olasiliklari kalibre degil ve yayvan; fastText softmax ciktisi cok daha
+# sivri. Ayni sayi iki motorda tamamen farkli siklik uretir.
+# Tek sayi da yazabilirsiniz, motor ikisini de kabul eder.
+SEMANTIK_TETIK_NISBI_GUC = {
+    "sgd":      5.0,
+    "fasttext": 3.0,
+    "berturk":  3.0,
+}
 
-# Birlestirmede semantik katmanin payi (0.0 = sadece SGD, 1.0 = sadece semantik)
-# 0.4 dengeli bir baslangic: SGD'nin jargon bilgisi korunur, semantik
-# katman bosluklari doldurur.
-SEMANTIK_AGIRLIK = 0.4
+# --- TETIK 2: BILINMEYEN KELIME  (ASIL ONEMLI OLAN) ---------------------
+# Cumledeki kelimelerin bu orandan fazlasi birinci katmanin sozlugunde YOKSA
+# ikinci katman guven yuksek olsa bile devreye girer.
+#
+# NEDEN GEREKLI: "kablo calinmis" ornegini dusunun. Birinci katman
+# "calinmis"i gormezden gelir, "kablo"ya bakar ve %95 guvenle KABLO ARIZA
+# der. Guven yuksek oldugu icin TETIK 1 asla calismaz. Sistem emin sekilde
+# yanlis cevap verir ve bunu kimse fark etmez.
+#
+# 0.34 = uc kelimelik bir cumlede bir kelime bile bilinmiyorsa tetikle.
+# 1.01 yazarsaniz bu tetik tamamen kapanir.
+SEMANTIK_TETIK_BILINMEYEN_ORANI = 0.34
+
+# --- HARMANLAMA AGIRLIGI -------------------------------------------------
+# 0.0 = sadece birinci katman, 1.0 = sadece ikinci katman.
+SEMANTIK_AGIRLIK = 0.4 #0.4
+
+# Bilinmeyen kelime tetigiyle girildiginde daha yuksek pay: birinci katmanin
+# dedigi zaten supheli, cunku cumlenin bir kismini hic okuyamadi.
+SEMANTIK_AGIRLIK_BILINMEYEN = 0.6 #0.6
 
 
 # ==========================================================================
-# 8) FASTTEXT 
+# 8) FASTTEXT HATTI AYARLARI  (Asama 09)
 # ==========================================================================
-# FASTTEXT
-FASTTEXT_AKTIF      = False
-FASTTEXT_EPOCH      = 30
-FASTTEXT_LR         = 0.1 #0.5
-FASTTEXT_WORD_NGRAM = 2 #3
-FASTTEXT_MINN       = 3
-FASTTEXT_MAXN       = 6
-FASTTEXT_DIM        = 100
-FASTTEXT_LOSS       = "softmax" #softmax
-FASTTEXT_MIN_COUNT  = 1
-FASTTEXT_THREAD     = None
-MOTOR_TURU = "sgd" #sgd
+# Yalnizca MOTOR_TURU = "fasttext" iken kullanilir.
+# Degisiklik sonrasi: 09 yeniden calistirilir (02'yi tekrar calistirmaya
+# gerek yok - fastText ayni veri_temiz.pkl dosyasindan okur).
+#
+# Kurulum: pip install fasttext-wheel
+#   Windows'ta "fasttext" paketi C++ derleyicisi ister ve genellikle
+#   basarisiz olur; "fasttext-wheel" hazir derlenmis surumdur.
 
-FASTTEXT_MODEL_DOSYASI   = CIKTI_KLASORU / "fasttext_model.bin"
-FASTTEXT_ETIKET_DOSYASI  = CIKTI_KLASORU / "fasttext_etiketler.pkl"
+FASTTEXT_EPOCH      = 15     # veri uzerinden kac tur gecilecek
+FASTTEXT_LR         = 0.5    # ogrenme orani
+FASTTEXT_WORD_NGRAM = 2      # kelime n-grami (2 = tekli + ikili)
+FASTTEXT_MINN       = 3      # alt-kelime (karakter) n-gram alt siniri
+FASTTEXT_MAXN       = 6      # alt-kelime n-gram ust siniri
+FASTTEXT_DIM        = 100    # gomme boyutu
+FASTTEXT_LOSS       = "softmax"   # kalibre olasilik icin softmax
+FASTTEXT_MIN_COUNT  = 2      # bu sayidan az gecen kelime sozluge girmez
+FASTTEXT_THREAD     = None   # None = makinedeki cekirdek sayisi
 
-# =========================================================================
-# BERTÜRK
-KULLAN_BERTURK = True # BERTürk + SGD hibrit yapısını açıp kapatmak için şalter
-BERT_MODEL_ISMI = "dbmdz/bert-base-turkish-cased"
-BERT_BATCH_SIZE = 16
-# =========================================================================
+
+# ==========================================================================
+# 9) BERTURK HATTI  (HENUZ UYGULANMADI)
+# ==========================================================================
+# fastText'in GORULMEMIS metin skoru yetersiz kalirsa eklenecek hat.
+# Su an sadece ayarlar duruyor; motor.py icindeki BerturkMotoru sinifi
+# doldurulunca MOTOR_TURU = "berturk" ile devreye girer.
+#
+# NE ZAMAN GEREKIR
+#   fastText de alt-kelime temsili kullanir ama BAGLAM gormez - "kablo
+#   calinmis" ile "kablo kopmus" onun icin cok benzer iki cumledir.
+#   BERTurk baglami gorur. Karsiliginda ~50-100x yavas ve GPU ister.
+#   Once fastText'in GORULMEMIS Top-5 skoruna bakin; hedefi tutturuyorsa
+#   bu hatti hic acmayin.
+
+BERTURK_TEMEL_MODEL = "dbmdz/bert-base-turkish-cased"
+BERTURK_EPOCH       = 3
+BERTURK_LR          = 2e-5
+BERTURK_BATCH       = 32
+BERTURK_MAX_UZUNLUK = 64     # saha aciklamalari kisa; 64 token yeter

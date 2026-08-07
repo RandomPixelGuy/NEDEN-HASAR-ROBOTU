@@ -10,14 +10,43 @@ NOT: Python, adi rakamla baslayan bir dosyayi (04_tahmin.py) modul olarak
 iceri aktaramaz. Bu yuzden motor mantigi ayri ve gecerli isimli bu dosyada
 tutulur. Asamalarin numarali isimleri sadece CALISTIRMA SIRASINI gosterir.
 
-ONEMLI TASARIM KARARLARI
+
+TAKILABILIR MOTOR MIMARISI
+--------------------------
+Tahmin yapan modelin TURU tek bir ayardan secilir: config.MOTOR_TURU.
+Her motor asagidaki kucuk sozlesmeyi yerine getirir; gerisi (metin
+temizleme, siparis tipi filtresi, kaskad, nisbi guc, kesif, gunluk) motor
+turunden BAGIMSIZ olarak ayni sekilde calisir:
+
+    class XMotoru(_Motor):
+        ad = "x"
+        hazirlik_komutu = "python NN_x_egit.py"
+
+        def yukle(self):
+            # modeli diskten okur ve self.siniflar dizisini doldurur
+            # (siniflar: ["NEDEN || HASAR", ...] seklinde numpy dizisi)
+
+        def olasiliklar(self, islenmis_metin):
+            # self.siniflar ile AYNI SIRADA, toplami 1 olan bir dizi doner
+
+Yeni bir motor eklemek = bu iki metodu yazmak. Arayuzde, 04'te veya
+config'in geri kalaninda hicbir degisiklik gerekmez.
+
+Su an tanimli motorlar:
+    fasttext  -> URETIM (varsayilan)
+    sgd       -> eski hat; silinmedi, kapatildi. MOTOR_TURU="sgd" ile doner.
+    berturk   -> henuz uygulanmadi; secilirse anlasilir hata verir, cokmez.
+
+
+DIGER ONEMLI TASARIM KARARLARI
 
     1) MODEL BIR KERE YUKLENIR
        Model dosyasi buyuk; her tahminde diskten okumak arayuzu yavaslatir.
        _MotorDurumu sinifi modeli tembel (lazy) yukler ve bellekte tutar.
+       config.MOTOR_TURU degisirse KENDILIGINDEN yeniden yukler.
 
     2) SIPARIS TIPI FILTRESI
-       Siparis tipi biliniyorsa (orn. "YB BAĞLANTI"), 897 aday yerine sadece
+       Siparis tipi biliniyorsa (orn. "YB BAGLANTI"), 897 aday yerine sadece
        o tipin adaylari degerlendirilir. YB Baglanti'da 6 aday var - orada is
        neredeyse kendiliginden bitiyor. Bedava dogruluk kazanci.
 
@@ -50,15 +79,286 @@ import semantik
 ortak.konsolu_hazirla()
 
 
-class _MotorDurumu:
-    """Model, vektorlestirici ve kelime listelerini bellekte tutan tekil nesne."""
+# ==========================================================================
+# MOTORLAR
+# ==========================================================================
+class _Motor:
+    """Tum motorlarin ortak taban sinifi. Dogrudan kullanilmaz."""
+
+    ad = "?"
+    hazirlik_komutu = ""
 
     def __init__(self):
-        self.model = None                # SGD modeli
+        self.siniflar = None      # np.ndarray(["NEDEN || HASAR", ...])
+
+    def yukle(self):
+        raise NotImplementedError
+
+    def olasiliklar(self, islenmis_metin):
+        raise NotImplementedError
+
+    def bilinen_kelimeler(self):
+        """
+        Motorun egitimde gordugu kelime kumesi.
+
+        Bilinmeyen-kelime tetigi bunu kullanir: cumlede motorun HIC gormedigi
+        kelimeler varsa ("calinti"), birinci katman o kelimeyi yok sayar ve
+        geri kalanina bakarak EMIN AMA YANLIS bir tahmin uretebilir. Bos kume
+        dondurmek tetigi sessizce devre disi birakir.
+        """
+        return set()
+
+    def ozet(self):
+        return {
+            "ad": self.ad,
+            "sinif_sayisi": 0 if self.siniflar is None else len(self.siniflar),
+        }
+
+
+class FastTextMotoru(_Motor):
+    """
+    URETIM MOTORU.
+
+    fastText kelimeleri alt-kelime (subword) karakter n-gramlarina bolerek
+    temsil eder. Turkce eklemeli bir dil oldugu icin "baglanti / baglantisi /
+    baglantida" ayni parcalari paylasir - kok bulmaya (stemming) gerek
+    kalmadan cekim ekleri buyuk olcude hallolur.
+    """
+
+    ad = "fasttext"
+    hazirlik_komutu = "python 09_fasttext_egit.py"
+
+    def __init__(self):
+        super().__init__()
+        self.model = None
+        self.etiket_haritasi = None      # kod -> "NEDEN || HASAR"
+        self._indeks = {}                # etiket -> siniflar dizisindeki yer
+
+    def yukle(self):
+        try:
+            import fasttext
+        except ImportError:
+            raise FileNotFoundError(
+                "fasttext kurulu degil. Kurmak icin:\n"
+                "    pip install fasttext-wheel\n"
+                "(Windows'ta 'fasttext' paketi C++ derleyicisi ister ve\n"
+                " genellikle basarisiz olur; 'fasttext-wheel' hazir\n"
+                " derlenmis surumdur.)\n"
+                "Alternatif: config.py icinde MOTOR_TURU = \"sgd\" yapin."
+            )
+        if not config.FASTTEXT_MODEL_DOSYASI.exists():
+            raise FileNotFoundError(
+                f"fastText modeli bulunamadi: {config.FASTTEXT_MODEL_DOSYASI}\n"
+                f"    -> Once {self.hazirlik_komutu} calistirilmali."
+            )
+        # fastText her yuklemede stderr'e bilgilendirme uyarisi basar;
+        # arayuzde gurultu yapmasin diye gecici olarak susturuyoruz.
+        import contextlib
+        import io
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.model = fasttext.load_model(str(config.FASTTEXT_MODEL_DOSYASI))
+
+        self.etiket_haritasi = ortak.nesne_yukle(config.FASTTEXT_ETIKET_DOSYASI)
+
+        # Etiket dizisini SABITLIYORUZ: tahminler bu siraya gore hizalanacak.
+        self.siniflar = np.asarray(
+            [self.etiket_haritasi[k.replace("__label__", "")]
+             for k in self.model.labels],
+            dtype=object,
+        )
+        self._indeks = {e: i for i, e in enumerate(self.siniflar)}
+
+    def olasiliklar(self, islenmis_metin):
+        # fastText yalnizca ilk k adayi dondurur; tam dagilimi istiyoruz ki
+        # siparis tipi filtresi ve kaskad ayni sekilde calisabilsin.
+        #
+        # ================== DIKKAT - BU KISIM NEDEN BOYLE YAZILDI =========
+        # fastText'in Python sarmalayicisindaki UST SEVIYE predict() bozuk:
+        #
+        #   model.predict(metin, k=5)     -> numpy 2.x ile COKUYOR
+        #        ("Unable to avoid copy..." - icerde np.array(copy=False) var)
+        #
+        #   model.predict([metin], k=5)   -> COKMUYOR AMA YANLIS SAYI VERIYOR
+        #        Etiket SIRASI dogru, ancak olasilik dizisinin TUM elemanlari
+        #        en yuksek olasiliga esit doner:
+        #            [0.9725, 0.9725, 0.9725, 0.9725]
+        #        Normalize edilince hepsi 1/k olur, yani DUZGUN DAGILIM.
+        #
+        # Sonucu: guven yuzdeleri, nisbi guc, renk kodlari ve kaskad tetigi
+        # fastText'te anlamsizlasir - her tahmin "rastgele kadar iyi" gorunur.
+        # Top-K metrikleri etkilenmez (onlar sadece siralamaya bakar), o
+        # yuzden 08/09 raporlari dogru cikarken arayuz yanlis calisiyordu.
+        #
+        # COZUM: alt seviye C++ baglamasini dogrudan cagiriyoruz. Numpy'a hic
+        # ugramaz, olasiliklari etiket etiket dogru dondurur.
+        #     f.predict(metin, k, esik, unicode_hata_politikasi)
+        #       -> [(olasilik, "__label__kod"), ...]
+        # ==================================================================
+        metin = islenmis_metin.replace("\n", " ")
+        try:
+            ciftler = self.model.f.predict(metin, len(self.siniflar),
+                                           0.0, "strict")
+        except (AttributeError, TypeError):
+            # fastText surumu degisirse ust seviye yola dus. Olasiliklar
+            # bozuk olabilir ama SIRALAMA dogru kalir - sistem calismaya
+            # devam eder, sadece guven sayilari guvenilmez olur.
+            kodlar, skorlar = self.model.predict([metin], k=len(self.siniflar))
+            ciftler = list(zip(skorlar[0], kodlar[0]))
+
+        dagilim = np.zeros(len(self.siniflar), dtype=np.float64)
+        for skor, kod in ciftler:
+            etiket = self.etiket_haritasi.get(kod.replace("__label__", ""))
+            yer = self._indeks.get(etiket)
+            if yer is not None:
+                dagilim[yer] = float(skor)
+        toplam = dagilim.sum()
+        return dagilim / toplam if toplam > 0 else dagilim
+
+    def bilinen_kelimeler(self):
+        """Modelin egitimde gordugu kelimeler (bilinmeyen-kelime tetigi icin)."""
+        return set(self.model.words) if self.model is not None else set()
+
+    def ozet(self):
+        bilgi = super().ozet()
+        if self.model is not None:
+            bilgi["sozluk"] = len(self.model.words)
+        return bilgi
+
+
+class SGDMotoru(_Motor):
+    """
+    ESKI HAT — TF-IDF + SGDClassifier.
+
+    Silinmedi, kapatildi. config.MOTOR_TURU = "sgd" yazmak bu surume geri
+    donmek icin yeterlidir; 03_model_egit.py, 08_fasttext_karsilastir.py ve
+    TEST KODLARI/ altindaki analiz scriptleri de bu hatta calisir.
+
+    Neden duruyor: fastText'in ustunlugu tek bir veri kesitinde olculdu.
+    Veri degisince (yeni kaynak dosya, farkli kalite filtresi) karsilastirma
+    tekrarlanabilsin diye referans hat korunuyor.
+    """
+
+    ad = "sgd"
+    hazirlik_komutu = "python 03_model_egit.py"
+
+    def __init__(self):
+        super().__init__()
+        self.model = None
         self.vektorlestirici = None
-        self.fasttext_modeli = None      # fastText modeli
-        self.fasttext_etiketleri = None
-        self.siniflar = None             # her iki motorda ortak etiket dizisi
+
+    def yukle(self):
+        self.model = ortak.nesne_yukle(config.MODEL_DOSYASI)
+        self.vektorlestirici = ortak.nesne_yukle(config.VEKTORLESTIRICI)
+        self.siniflar = np.asarray(self.model.classes_)
+
+    def olasiliklar(self, islenmis_metin):
+        vektor = self.vektorlestirici.transform([islenmis_metin])
+        return self.model.predict_proba(vektor)[0]
+
+    def bilinen_kelimeler(self):
+        # FeatureUnion kullaniliyorsa (KARAKTER_NGRAM_AKTIF) kelime
+        # vektorlestiricisi ic icedir; bulamazsak tetigi sessizce kapatiriz.
+        sozluk = getattr(self.vektorlestirici, "vocabulary_", None)
+        if sozluk is None:
+            try:
+                sozluk = dict(self.vektorlestirici.transformer_list)[
+                    "kelime"].vocabulary_
+            except Exception:
+                return set()
+        # TF-IDF n-gramlari bosluk icerir; tek kelimelik olanlari aliyoruz.
+        return {k for k in sozluk if " " not in k}
+
+
+class BerturkMotoru(_Motor):
+    """
+    HENUZ UYGULANMADI — fastText yetersiz kalirsa doldurulacak.
+
+    NE ZAMAN GEREKIR
+        fastText de alt-kelime temsili kullanir ama BAGLAM gormez:
+        "kablo calinmis" ile "kablo kopmus" onun icin cok benzer iki
+        cumledir, cunku ortak parcalar agir basar. BERTurk baglami gorur.
+        Karsiliginda ~50-100x yavastir ve pratikte GPU ister.
+
+        Once fastText'in GORULMEMIS metin Top-5 skoruna bakin. Hedefi
+        tutturuyorsa bu hatti hic acmayin - karmasiklik bedava degildir.
+
+    EKLEMEK ICIN YAPILACAKLAR (baska hicbir dosyaya dokunulmaz)
+        1. Bir egitim scripti yazin (orn. 10_berturk_egit.py):
+             - cikti/veri_temiz.pkl okunur (fastText ile AYNI veri)
+             - config.TEST_ORANI + config.RASTGELE_TOHUM ile AYNI bolme
+               yapilir, yoksa karsilastirma gecersiz olur
+             - AutoModelForSequenceClassification ile
+               config.BERTURK_TEMEL_MODEL ince ayar edilir
+             - model config.BERTURK_MODEL_KLASORU altina,
+               etiket listesi config.BERTURK_ETIKET_DOSYASI'na kaydedilir
+        2. Asagidaki iki metodu doldurun.
+        3. config.py icinde MOTOR_TURU = "berturk" yapin.
+
+    Katalog kisiti burada da mimarinin dogal sonucudur: siniflandirici
+    yalnizca egitimde gordugu etiketlerden birini uretebilir.
+    """
+
+    ad = "berturk"
+    hazirlik_komutu = "python 10_berturk_egit.py   (henuz yazilmadi)"
+
+    def yukle(self):
+        raise FileNotFoundError(
+            "config.MOTOR_TURU = \"berturk\" secili, ancak BERTurk hatti\n"
+            "henuz uygulanmadi.\n\n"
+            "Yapilacaklar motor.py icindeki BerturkMotoru sinifinin\n"
+            "aciklamasinda adim adim yazili.\n\n"
+            "Simdilik config.py icinde MOTOR_TURU = \"fasttext\" (uretim)\n"
+            "veya MOTOR_TURU = \"sgd\" (eski hat) kullanin."
+        )
+
+    def olasiliklar(self, islenmis_metin):
+        raise NotImplementedError
+
+
+# Kayit defteri. Yeni motor eklerken buraya bir satir eklenir.
+MOTORLAR = {
+    "fasttext": FastTextMotoru,
+    "sgd": SGDMotoru,
+    "berturk": BerturkMotoru,
+}
+
+
+def _motor_olustur(tur):
+    """config.MOTOR_TURU degerinden motor nesnesi uretir."""
+    anahtar = str(tur or "").strip().lower()
+    if anahtar not in MOTORLAR:
+        raise ValueError(
+            f"\nconfig.MOTOR_TURU = \"{tur}\" tanimli bir motor degil.\n"
+            f"Gecerli degerler: {', '.join(sorted(MOTORLAR))}\n"
+            "-> config.py bolum 5'i kontrol edin."
+        )
+    return MOTORLAR[anahtar]()
+
+
+def _semantik_esik(motor_turu):
+    """
+    Kaskad tetik esigi motora gore degisir: SGD'nin olasiliklari kalibre
+    degil ve yayvan, fastText softmax ciktisi ise sivri. Ayni sayi iki
+    motorda tamamen farkli tetiklenme sikligi uretir.
+
+    config'de sozluk de tek sayi da yazilabilir; ikisi de kabul edilir.
+    """
+    ayar = getattr(config, "SEMANTIK_TETIK_NISBI_GUC", 5.0)
+    if isinstance(ayar, dict):
+        return float(ayar.get(motor_turu, ayar.get("fasttext", 5.0)))
+    return float(ayar)
+
+
+# ==========================================================================
+# MOTOR DURUMU (bellekteki tekil nesne)
+# ==========================================================================
+class _MotorDurumu:
+    """Model, kelime listeleri ve yardimci katmanlari bellekte tutar."""
+
+    def __init__(self):
+        self.tur = None                  # su an yuklu motorun turu
+        self.motor = None                # _Motor turevi
+        self.bilinen_kelimeler = set()   # birinci katmanin sozlugu
         self.elenen = None
         self.korunan = None
         self.yazim = None
@@ -68,21 +368,49 @@ class _MotorDurumu:
         self.semantik = None
         self.rastgele = random.Random()
 
+    # ------------------------------------------------------------ ozellikler
+    @property
+    def siniflar(self):
+        return None if self.motor is None else self.motor.siniflar
+
+    @property
+    def model(self):
+        """Geriye donuk uyumluluk: TEST KODLARI/ altindaki scriptler icin."""
+        return getattr(self.motor, "model", None)
+
+    @property
+    def vektorlestirici(self):
+        """Geriye donuk uyumluluk: yalnizca SGD motorunda doludur."""
+        return getattr(self.motor, "vektorlestirici", None)
+
+    # --------------------------------------------------------------- yukleme
     def hazir_mi(self):
-        if config.MOTOR_TURU == "fasttext":
-            return self.fasttext_modeli is not None
-        return self.model is not None
+        """Model yuklu VE config'de secili motorla ayni mi?"""
+        if self.motor is None or self.motor.siniflar is None:
+            return False
+        return self.tur == str(config.MOTOR_TURU or "").strip().lower()
 
     def yukle(self, zorla=False):
-        """Diskten yukler. zorla=True ise onbellegi yok sayip yeniden okur."""
+        """
+        Diskten yukler. zorla=True ise onbellegi yok sayip yeniden okur.
+
+        config.MOTOR_TURU degistiyse onbellek OTOMATIK gecersiz sayilir -
+        kullanicinin ayrica bir sey yapmasi gerekmez.
+        """
         if self.hazir_mi() and not zorla:
             return
-        if config.MOTOR_TURU == "fasttext":
-            self._fasttext_yukle()
-        else:
-            self.model = ortak.nesne_yukle(config.MODEL_DOSYASI)
-            self.vektorlestirici = ortak.nesne_yukle(config.VEKTORLESTIRICI)
-            self.siniflar = np.asarray(self.model.classes_)
+
+        motor_nesnesi = _motor_olustur(config.MOTOR_TURU)
+        motor_nesnesi.yukle()
+        self.motor = motor_nesnesi
+        self.tur = motor_nesnesi.ad
+        # Bilinmeyen-kelime tetigi icin bir kez hesaplanir (yuz binlerce
+        # kelime olabilir; her tahminde uretmek pahali olurdu).
+        try:
+            self.bilinen_kelimeler = motor_nesnesi.bilinen_kelimeler()
+        except Exception:
+            self.bilinen_kelimeler = set()
+
         self.elenen = ortak.elenen_kelimeleri_oku()
         self.korunan = ortak.korunan_kelimeleri_oku()
         self.yazim = ortak.yazim_duzeltmeleri_oku()
@@ -104,43 +432,6 @@ class _MotorDurumu:
         self.semantik = semantik.katman_yukle()
 
 
-    def _fasttext_yukle(self):
-        """
-        fastText modelini yukler.
-
-        fastText kendi ikili bicimini kullanir (pickle degil), bu yuzden
-        ayri bir yukleme yolu var. Etiket haritasi (kod -> "NEDEN || HASAR")
-        yaninda pickle olarak duruyor.
-        """
-        try:
-            import fasttext
-        except ImportError:
-            raise FileNotFoundError(
-                "fasttext kurulu degil. Kurmak icin:\n"
-                "    pip install fasttext-wheel\n"
-                'Alternatif: config.py icinde MOTOR_TURU = "sgd" yapin.'
-            )
-        if not config.FASTTEXT_MODEL_DOSYASI.exists():
-            raise FileNotFoundError(
-                f"fastText modeli bulunamadi: {config.FASTTEXT_MODEL_DOSYASI}\n"
-                "    -> Once 09_fasttext_egit.py calistirilmali."
-            )
-        # fastText her yuklemede stderr'e bilgilendirme uyarisi basar;
-        # arayuzde gurultu yapmasin diye gecici olarak susturuyoruz.
-        import contextlib, io
-        with contextlib.redirect_stderr(io.StringIO()):
-            self.fasttext_modeli = fasttext.load_model(
-                str(config.FASTTEXT_MODEL_DOSYASI))
-        self.fasttext_etiketleri = ortak.nesne_yukle(
-            config.FASTTEXT_ETIKET_DOSYASI)
-        # Etiket dizisini sabitliyoruz: tahminler bu siraya gore hizalanacak
-        self.siniflar = np.asarray([
-            self.fasttext_etiketleri[k.replace("__label__", "")]
-            for k in self.fasttext_modeli.labels
-        ], dtype=object)
-        self._ft_indeks = {e: i for i, e in enumerate(self.siniflar)}
-
-
 _MOTOR = _MotorDurumu()
 
 
@@ -150,11 +441,30 @@ def motoru_yukle(zorla=False):
     return _MOTOR
 
 
+def etiketleri_getir():
+    """
+    Secili motorun uretebildigi Neden-Hasar ciftleri.
+
+    07_semantik_hazirla.py bunu kullanir; boylece semantik katman hangi
+    motor seciliyse ONUN etiket kumesiyle hizali kurulur.
+    """
+    _MOTOR.yukle()
+    return list(_MOTOR.siniflar)
+
+
+def motor_bilgisi():
+    """Arayuzun kenar cubugunda gostermek icin kisa ozet."""
+    _MOTOR.yukle()
+    ozet = _MOTOR.motor.ozet()
+    ozet["hazirlik_komutu"] = _MOTOR.motor.hazirlik_komutu
+    return ozet
+
+
 def kelime_listelerini_tazele():
     """
     Kelime listeleri arayuzden duzenlendiginde cagrilir; motorun bellekteki
-    kopyasini gunceller. (Model yeniden egitilmez - bunun icin 02 ve 03
-    yeniden calistirilmalidir. Arayuz kullaniciya bunu hatirlatir.)
+    kopyasini gunceller. (Model yeniden egitilmez - bunun icin 02 ve ilgili
+    egitim asamasi yeniden calistirilmalidir. Arayuz bunu hatirlatir.)
     """
     _MOTOR.elenen = ortak.elenen_kelimeleri_oku()
     _MOTOR.korunan = ortak.korunan_kelimeleri_oku()
@@ -163,11 +473,12 @@ def kelime_listelerini_tazele():
         _MOTOR.duzeltici.korunan = _MOTOR.korunan
 
 
+# ==========================================================================
+# ANA TAHMIN FONKSIYONU
+# ==========================================================================
 def tahmin_et(aciklama, kac_aday=None, min_guven=None,
               siparis_tipi=None, kesif_uygula=True):
     """
-    ANA FONKSIYON.
-
     GIRDI
         aciklama (str)      : sahadaki calisanin yazdigi serbest metin
         kac_aday (int)      : kac aday dondurulecek (None -> config)
@@ -183,8 +494,9 @@ def tahmin_et(aciklama, kac_aday=None, min_guven=None,
 
         bilgi: tahmin hakkinda meta veri
             {"islenmis_metin": "...",     # modelin gercekte gordugu metin
-             "kesif_modu": False,          # siralama karistirildi mi
-             "aday_havuzu": 897,           # kac aday degerlendirildi
+             "motor": "fasttext",         # karari veren hat
+             "kesif_modu": False,         # siralama karistirildi mi
+             "aday_havuzu": 897,          # kac aday degerlendirildi
              "en_yuksek_guven": 0.72}
     """
     _MOTOR.yukle()
@@ -195,7 +507,8 @@ def tahmin_et(aciklama, kac_aday=None, min_guven=None,
     bilgi = {"islenmis_metin": "", "temizlenmis_metin": "", "duzeltmeler": [],
              "kesif_modu": False, "aday_havuzu": 0, "en_yuksek_guven": 0.0,
              "en_yuksek_nisbi_guc": 0.0, "zayif_sinyal": True,
-             "katman": config.MOTOR_TURU.upper(), "semantik_tetiklendi": False}
+             "motor": _MOTOR.tur, "katman": _MOTOR.tur.upper(),
+             "semantik_tetiklendi": False}
 
     if not aciklama or not str(aciklama).strip():
         return [], bilgi
@@ -217,30 +530,10 @@ def tahmin_et(aciklama, kac_aday=None, min_guven=None,
     if not islenmis.strip():
         return [], bilgi
 
-    # --- olasiliklari hesapla (motor turune gore) ---
+    # --- olasiliklar: motor turunden BAGIMSIZ tek cagri ---
     siniflar = _MOTOR.siniflar
-    if config.MOTOR_TURU == "fasttext":
-        # fastText yalnizca ilk k adayi dondurur; tam dagilimi istiyoruz ki
-        # siparis tipi filtresi ve kaskad ayni sekilde calisabilsin.
-        # DIKKAT: metin TEK BASINA degil, TEK ELEMANLI LISTE olarak
-        # veriliyor. fastText'in tekil-metin yolu numpy 2.x ile uyumsuz
-        # (np.array(..., copy=False) hatasi verir); toplu (batch) yol
-        # sorunsuz calisir. Sonuc ayni, sadece guvenli yoldan gidiyoruz.
-        kodlar, skorlar = _MOTOR.fasttext_modeli.predict(
-            [islenmis.replace("\n", " ")], k=len(siniflar))
-        kodlar, skorlar = kodlar[0], skorlar[0]
-        olasiliklar = np.zeros(len(siniflar), dtype=np.float64)
-        for kod, skor in zip(kodlar, skorlar):
-            etiket = _MOTOR.fasttext_etiketleri.get(kod.replace("__label__", ""))
-            indeks = _MOTOR._ft_indeks.get(etiket)
-            if indeks is not None:
-                olasiliklar[indeks] = float(skor)
-        toplam = olasiliklar.sum()
-        if toplam > 0:
-            olasiliklar = olasiliklar / toplam
-    else:
-        vektor = _MOTOR.vektorlestirici.transform([islenmis])
-        olasiliklar = _MOTOR.model.predict_proba(vektor)[0]
+    olasiliklar = np.asarray(_MOTOR.motor.olasiliklar(islenmis),
+                             dtype=np.float64)
 
     # --- siparis tipi filtresi (varsa aday havuzunu daralt) ---
     izinli = None
@@ -263,11 +556,39 @@ def tahmin_et(aciklama, kac_aday=None, min_guven=None,
     else:
         bilgi["aday_havuzu"] = len(siniflar)
 
-    # --- en iyi adaylari sec ---
     # ------------------------------------------------------------------
-    # KASKAD: birinci katmanin guveni dusukse ikinci katman devreye girer
+    # IKINCI KATMAN (BERTURK / SEMANTIK)
+    #
+    # IKI AYRI TETIK VAR. Ikisi de gerekli, cunku birinci katman iki farkli
+    # sekilde basarisiz olur:
+    #
+    #   1) GUVEN TETIGI - "bilmiyorum" dedigi durum.
+    #      Nisbi guc esigin altindaysa devreye girer. Klasik kaskad.
+    #
+    #   2) BILINMEYEN KELIME TETIGI - "EMIN AMA YANLIS" oldugu durum.
+    #      Asil problem budur. "kablo calinmis" cumlesinde fastText/SGD
+    #      "calinmis" kelimesini HIC gormemistir; onu yok sayar, geriye
+    #      "kablo" kalir ve KABLO ARIZA'yi %95 guvenle onerir. Guven yuksek
+    #      oldugu icin birinci tetik ASLA calismaz - sistem emin sekilde
+    #      yanlis cevap verir.
+    #
+    #      Bu yuzden cumledeki bilinmeyen kelime oranina da bakiyoruz.
+    #      Ikinci katman ("calinti" ile "hirsizlik"i baglayan katman) tam
+    #      olarak bu vakalar icin var.
+    #
+    # config.SEMANTIK_MOD = "her_zaman" ise iki tetik de atlanir ve ikinci
+    # katman HER tahminde harmanlanir (yavas ama en kapsayici).
     # ------------------------------------------------------------------
-    bilgi["katman"] = config.MOTOR_TURU.upper()
+    bilinmeyen_oran = 0.0
+    if _MOTOR.bilinen_kelimeler:
+        kelimeler = islenmis.split()
+        if kelimeler:
+            bilinmeyen = [k for k in kelimeler
+                          if k not in _MOTOR.bilinen_kelimeler]
+            bilinmeyen_oran = len(bilinmeyen) / len(kelimeler)
+            bilgi["bilinmeyen_kelimeler"] = bilinmeyen
+    bilgi["bilinmeyen_oran"] = bilinmeyen_oran
+
     if (_MOTOR.semantik is not None
             and getattr(_MOTOR.semantik, "hazir", False)
             and config.SEMANTIK_KATMAN_AKTIF):
@@ -275,21 +596,46 @@ def tahmin_et(aciklama, kac_aday=None, min_guven=None,
         sinif_sayisi_gecici = max(1, bilgi["aday_havuzu"])
         en_yuksek_nisbi = float(olasiliklar.max()) * sinif_sayisi_gecici
 
-        if en_yuksek_nisbi < config.SEMANTIK_TETIK_NISBI_GUC:
+        mod = str(getattr(config, "SEMANTIK_MOD", "kaskad")).strip().lower()
+        guven_tetigi = en_yuksek_nisbi < _semantik_esik(_MOTOR.tur)
+        kelime_tetigi = (
+            bilinmeyen_oran >= getattr(
+                config, "SEMANTIK_TETIK_BILINMEYEN_ORANI", 1.01)
+        )
+
+        if mod == "her_zaman":
+            tetik = "her_zaman"
+        elif guven_tetigi:
+            tetik = "dusuk_guven"
+        elif kelime_tetigi:
+            tetik = "bilinmeyen_kelime"
+        else:
+            tetik = None
+
+        if tetik:
             # Semantik katman islenmis metni degil HAM metni gorur:
             # dolgu kelimeleri de anlam tasir, gomme modeli onlardan
-            # yararlanir (SGD'nin aksine).
+            # yararlanir (birinci katmanin aksine).
             sem_etiketler, sem_skorlar = _MOTOR.semantik.skorla(aciklama)
             if sem_skorlar is not None:
+                # Bilinmeyen kelime yuzunden tetiklendiyse birinci katmanin
+                # dedigi zaten supheli - semantik katmana daha fazla pay ver.
+                agirlik = config.SEMANTIK_AGIRLIK
+                if tetik == "bilinmeyen_kelime":
+                    agirlik = getattr(config, "SEMANTIK_AGIRLIK_BILINMEYEN",
+                                      agirlik)
                 olasiliklar = semantik.skorlari_birlestir(
                     siniflar, olasiliklar,
                     sem_etiketler, sem_skorlar,
-                    config.SEMANTIK_AGIRLIK,
+                    agirlik,
                 )
-                bilgi["katman"] = f"{config.MOTOR_TURU.upper()} + SEMANTIK"
+                bilgi["katman"] = f"{_MOTOR.tur.upper()} + BERTURK"
                 bilgi["semantik_tetiklendi"] = True
+                bilgi["semantik_tetik"] = tetik
+                bilgi["semantik_agirlik"] = agirlik
                 bilgi["tetik_nisbi_guc"] = en_yuksek_nisbi
 
+    # --- en iyi adaylari sec ---
     kac = min(kac_aday, len(siniflar))
     en_iyi = np.argsort(-olasiliklar)[:kac]
 
@@ -351,32 +697,47 @@ def secimi_kaydet(aciklama, adaylar, secilen_sira, secilen_neden,
             (test setinden daha gercekci)
           - dogrulanmis yeni egitim verisi
           - dagilim kaymasini izleme imkani
-        Sistem sahada calistikca model kendi kendini iyilestirebilir.
+
+    MOTOR SUTUNU
+        Hangi motorun onerdigi de yaziliyor. Motor degistiginde eski ve yeni
+        kayitlar birbirine karismasin, kabul oranlari yan yana
+        karsilastirilabilsin diye - sahadaki kabul orani test setinden daha
+        durust bir olcudur.
     """
     if not config.SECIMLERI_KAYDET:
         return
     yol = config.SECIM_GUNLUGU
     yol.parent.mkdir(parents=True, exist_ok=True)
     yeni_dosya = not yol.exists()
+
+    # "motor" sutunu bu surumde eklendi. Onceki surumle yazilmis bir gunluk
+    # dosyasi varsa ona ONUN duzeninde yazariz - yoksa sutunlar kayar ve
+    # gecmis kayitlar okunamaz hale gelir.
+    motor_sutunu_var = True
+    if not yeni_dosya:
+        try:
+            with open(yol, "r", encoding="utf-8-sig") as f:
+                motor_sutunu_var = "motor" in (f.readline() or "").split(",")
+        except OSError:
+            motor_sutunu_var = False
+
+    ilk = adaylar[0] if adaylar else {}
+    kuyruk = [
+        aciklama, secilen_sira, secilen_neden, secilen_hasar,
+        ilk.get("neden", ""), ilk.get("hasar", ""),
+        f"{ilk.get('guven', 0):.4f}", int(bool(kesif_modu)),
+    ]
+
     with open(yol, "a", newline="", encoding="utf-8-sig") as f:
         yazici = csv.writer(f)
         if yeni_dosya:
             yazici.writerow([
-                "zaman", "aciklama", "secilen_sira", "secilen_neden",
+                "zaman", "motor", "aciklama", "secilen_sira", "secilen_neden",
                 "secilen_hasar", "model_1_neden", "model_1_hasar",
                 "model_1_guven", "kesif_modu",
             ])
-        ilk = adaylar[0] if adaylar else {}
-        yazici.writerow([
-            datetime.datetime.now().isoformat(timespec="seconds"),
-            aciklama,
-            secilen_sira,
-            secilen_neden,
-            secilen_hasar,
-            ilk.get("neden", ""),
-            ilk.get("hasar", ""),
-            f"{ilk.get('guven', 0):.4f}",
-            int(bool(kesif_modu)),
-        ])
-
-
+        zaman = datetime.datetime.now().isoformat(timespec="seconds")
+        if motor_sutunu_var:
+            yazici.writerow([zaman, _MOTOR.tur or ""] + kuyruk)
+        else:
+            yazici.writerow([zaman] + kuyruk)
