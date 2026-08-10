@@ -9,12 +9,16 @@
   "direği": "direk",
   "kablonun": "kablo",
   "kablosu": "kablo",
+  "kök": "kesici ölçü kabini",
   "sigortasi": "sigorta",
   "sigortta": "sigorta",
   "sıgorta": "sigorta",
+  "tm": "trafo merkezi",
+  "tmş": "trafo",
   "trafonun": "trafo",
   "trafosu": "trafo",
-  "çalindi": "HIRSIZLIK",
-  "çalinti": "HIRSIZLIK",
-  "çalınmış": "HIRSIZLIK"
+  "çalindi": "hırsızlık",
+  "çalinti": "hırsızlık",
+  "çalınmış": "hırsızlık",
+  "rose": "kablo iletken"
 }

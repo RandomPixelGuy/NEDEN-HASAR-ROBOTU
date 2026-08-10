@@ -71,6 +71,8 @@ class SemantikKatman:
         self.model_adi = model_adi or VARSAYILAN_MODEL
         self._gomucu = gomucu
         self.etiketler = []          # ["NEDEN || HASAR", ...]
+        self.aciklamalar = {}        # kod adi -> es anlamli metin
+        self.gomulen_metinler = []   # gercekte gomulen metinler (denetim)
         self.gommeler = None         # (cift_sayisi, boyut)
         self.hazir = False
         self.hata = None
@@ -109,25 +111,52 @@ class SemantikKatman:
         return self._gomucu
 
     # ------------------------------------------------------------------
-    @staticmethod
-    def _okunabilir(etiket):
+    def _okunabilir(self, etiket):
         """
         Kod adini dogal dile yaklastirir - gomme modeli daha iyi anlasin.
-        "HIRSIZLIK || KABLO HASARI" -> "hirsizlik nedeniyle kablo hasari"
+
+        Es anlamli sozlugu (ayarlar/kod_aciklamalari.json) varsa kod adi
+        YERINE onun aciklamasi gomulur. Ikinci katmanin en kritik parcasi
+        budur:
+
+            "HIRSIZLIK || KABLO HASARI"
+              sozluksuz -> "hirsizlik nedeniyle kablo hasari"
+              sozlukle  -> "hirsizlik, calinma, calinti, calindi, kablo
+                            calinmasi, iletken sokulup goturulmesi
+                            nedeniyle kablo hasari"
+
+        Ikinci metin "kablo calinmis" cumlesine cok daha yakin durur.
+        Sahadaki kelime katalogdakinden farkliysa (calinti / hirsizlik)
+        bagi kuran sey tam olarak budur.
         """
         if " || " in etiket:
             neden, hasar = etiket.split(" || ", 1)
         else:
             neden, hasar = etiket, ""
-        neden = neden.replace("/", " veya ").replace("_", " ").lower()
-        hasar = hasar.replace("/", " veya ").replace("_", " ").lower()
+
+        def coz(kod):
+            if not kod:
+                return ""
+            aciklama = (self.aciklamalar or {}).get(ortak.kod_normalize(kod))
+            metin = aciklama if aciklama else kod
+            return metin.replace("/", " veya ").replace("_", " ").lower()
+
+        neden, hasar = coz(neden), coz(hasar)
         if hasar:
             return f"{neden} nedeniyle {hasar}"
         return neden
 
     # ------------------------------------------------------------------
-    def kur(self, etiketler):
-        """Katalog etiketlerinin gommelerini bir kez hesaplar."""
+    def kur(self, etiketler, aciklamalar=None):
+        """
+        Katalog etiketlerinin gommelerini bir kez hesaplar.
+
+        aciklamalar : kod adi -> es anlamli metin sozlugu. Verilmezse
+                      ayarlar/kod_aciklamalari.json okunur.
+        """
+        self.aciklamalar = (aciklamalar if aciklamalar is not None
+                            else ortak.kod_aciklamalari_oku())
+
         gomucu = self._modeli_yukle()
         if gomucu is None:
             self.hazir = False
@@ -135,6 +164,7 @@ class SemantikKatman:
 
         self.etiketler = list(etiketler)
         metinler = [self._okunabilir(e) for e in self.etiketler]
+        self.gomulen_metinler = metinler      # denetim/rapor icin saklanir
         gommeler = np.asarray(gomucu(metinler), dtype=np.float32)
 
         # Kosinus benzerligi icin birim uzunluga normalize
@@ -166,12 +196,21 @@ class SemantikKatman:
         vektor = vektor / norm
 
         benzerlik = self.gommeler @ vektor           # kosinus benzerligi
-        benzerlik = np.clip(benzerlik, 0.0, None)    # negatifleri sifirla
-
-        toplam = benzerlik.sum()
-        if toplam <= 0:
+        # Kosinus benzerlikleri dar bir bantta toplanir (tipik 0.2-0.7).
+        # Toplama bolerek olasiliga cevirirsek 402 etiket icin neredeyse
+        # DUZ bir dagilim cikar - kontrast sadece ~2x. fastText'in kontrasti
+        # ~100x. Harmanlamada semantik katman matematiksel olarak
+        # SIRALAMAYI DEGISTIREMEZ; calisir, tetiklenir ve hicbir sey yapmaz.
+        # Cozum: sicaklikli softmax. Sicaklik dustukce dagilim sivrilir.
+        sicaklik = float(getattr(config, "SEMANTIK_SICAKLIK", 0.05))
+        if sicaklik <= 0:
+            sicaklik = 0.05
+        us = (benzerlik - benzerlik.max()) / sicaklik # tasma korumasi
+        skorlar = np.exp(us)
+        toplam = skorlar.sum()
+        if not np.isfinite(toplam) or toplam <= 0:
             return self.etiketler, None
-        return self.etiketler, benzerlik / toplam
+        return self.etiketler, skorlar / toplam
 
     # ------------------------------------------------------------------
     def __getstate__(self):
@@ -196,6 +235,7 @@ class SemantikKatman:
             "hazir": self.hazir,
             "model": self.model_adi,
             "cift_sayisi": len(self.etiketler),
+            "es_anlamli_kod": len(self.aciklamalar or {}),
             "hata": self.hata,
         }
 

@@ -107,7 +107,26 @@ def sekme_onerici():
         kac_aday=kac_aday,
         siparis_tipi=None if siparis_tipi == "(bilinmiyor)" else siparis_tipi,
     )
+    # --- yetersiz / anlamsiz girdi ---
+    if bilgi.get("yetersiz_girdi"):
+        st.warning(
+            "⚠️ "
+            + bilgi.get(
+                "yetersiz_girdi_sebebi",
+                "Açıklama yeterli teknik bilgi içermiyor."
+            )
+        )
 
+        st.info(
+            "**Daha doğru tahmin için örnek açıklamalar:**\n\n"
+            "• NH sigorta attı\n"
+            "• RTU haberleşme problemi var\n"
+            "• MUF arızası tespit edildi\n"
+            "• Kablo kopması tespit edildi\n"
+            "• Trafo bakımı yapıldı\n"
+            "• Manevra yapıldı"
+        )
+        return
     if not adaylar:
         st.warning("Aciklamadan bir sinyal cikarilamadi. Birkac kelime daha "
                    "ekleyerek tekrar deneyin.")
@@ -255,24 +274,54 @@ def sekme_onerici():
             st.caption("Duzeltilecek kelime bulunmadi.")
 
         # 4. adim: modele giden metin
+        if config.MOTOR_TURU == "fasttext":
+            bilinen_oran = float(
+                bilgi.get("bilinen_kelime_orani", 1.0)
+            )
+            st.caption(
+                f"fastText tarafından tanınan kelime oranı: "
+                f"%{100 * bilinen_oran:.0f}"
+            )
         st.write("**4. Modele giden metin**")
         st.code(bilgi["islenmis_metin"] or "(bos)")
 
         st.divider()
         st.write("**5. Karari veren katman**")
+        bilinmeyen = bilgi.get("bilinmeyen_kelimeler") or []
         if bilgi.get("semantik_tetiklendi"):
+            tetik = bilgi.get("semantik_tetik")
+            if tetik == "bilinmeyen_kelime":
+                sebep = (
+                    "cumlede birinci katmanin **hic gormedigi** kelimeler "
+                    f"var ({', '.join(bilinmeyen[:6])}). Birinci katman bu "
+                    "kelimeleri okuyamaz, geri kalanina bakip emin ama yanlis "
+                    "bir tahmin uretebilir - bu yuzden guveni yuksek olsa bile "
+                    "ikinci katman devreye alindi."
+                )
+            elif tetik == "her_zaman":
+                sebep = ("SEMANTIK_MOD = 'her_zaman' secili; ikinci katman "
+                         "her tahminde harmanlaniyor.")
+            else:
+                sebep = (f"birinci katmanin guveni dusuktu "
+                         f"({bilgi.get('tetik_nisbi_guc', 0):.1f}x).")
             st.info(
-                f"**{bilgi['katman']}** — birinci katmanin (SGD) guveni "
-                f"dusuktu ({bilgi.get('tetik_nisbi_guc', 0):.1f}x), bu yuzden "
-                "semantik katman devreye girdi. Ikinci katman kod adlarinin "
-                "ANLAMINA bakarak eslestirme yapar; egitim verisinde hic "
-                "gorulmemis ifadeler icin tek sanstir."
+                f"**{bilgi['katman']}** — {sebep}\n\n"
+                "Ikinci katman kod adlarinin ANLAMINA bakarak eslestirir: "
+                "veride hic gecmeyen 'calinti' gibi bir kelimeyi katalogdaki "
+                "'HIRSIZLIK' ile baglayabilir. Harmanlama payi: "
+                f"**{bilgi.get('semantik_agirlik', 0):.0%}**"
             )
         else:
             st.success(
-                f"**{bilgi['katman']}** — birinci katman yeterince emindi, "
-                "ikinci katman hic calistirilmadi."
+                f"**{bilgi['katman']}** — birinci katman yeterince emindi ve "
+                "cumledeki kelimeleri taniyordu; ikinci katman hic "
+                "calistirilmadi."
             )
+            if bilinmeyen:
+                st.caption(
+                    "Taninmayan kelimeler: " + ", ".join(bilinmeyen[:8]) +
+                    "  (esigin altinda kaldi)"
+                )
         st.write(f"Degerlendirilen aday sayisi: **{bilgi['aday_havuzu']}**")
 
 
@@ -464,9 +513,13 @@ def sekme_kelimeler():
 
 
 def _yeniden_egitim_notu():
+    egitim = {
+        "fasttext": "python 09_fasttext_egit.py",
+        "sgd": "python 03_model_egit.py",
+    }.get(str(config.MOTOR_TURU).strip().lower(), "python 09_fasttext_egit.py")
     st.info(
         "Yeni listeler kaydedildi. Modelin bunlari kullanmasi icin terminalde:\n\n"
-        "```\npython 02_veri_hazirla.py\npython 03_model_egit.py\n```"
+        f"```\npython 02_veri_hazirla.py\n{egitim}\n```"
     )
 
 
@@ -534,17 +587,31 @@ def sekme_geri_besleme():
 def main():
     st.title("Neden-Hasar Kod Onerici")
 
-    # Model hazir mi?
+    # Model hazir mi? Hata mesaji SECILI MOTORA gore degisir - kullaniciya
+    # calistirmasi gereken komutu dogru soylemek gerekir.
     try:
         modeli_hazirla()
-    except FileNotFoundError:
+    except ValueError as hata:            # tanimsiz MOTOR_TURU
+        st.error(str(hata))
+        st.stop()
+    except (FileNotFoundError, NotImplementedError) as hata:
+        hazirlik = {
+            "fasttext": "python 09_fasttext_egit.py",
+            "sgd": "python 03_model_egit.py",
+        }.get(str(config.MOTOR_TURU).strip().lower(), "(motor hazir degil)")
         st.error(
-            "Model bulunamadi. Once asagidaki adimlari sirayla calistirin:\n\n"
+            f"Secili motor: **{config.MOTOR_TURU}** — model yuklenemedi.\n\n"
+            f"```\n{hata}\n```"
+        )
+        st.info(
+            "Hatti bastan calistirmak icin:\n\n"
             "```\n"
             "python 01_katalog_hazirla.py\n"
             "python 02_veri_hazirla.py\n"
-            "python 03_model_egit.py\n"
-            "```"
+            f"{hazirlik}\n"
+            "```\n"
+            'Baska bir motora gecmek icin config.py icinde MOTOR_TURU '
+            "ayarini degistirin."
         )
         st.stop()
 
@@ -559,6 +626,17 @@ def main():
         sekme_geri_besleme()
 
     st.sidebar.header("Sistem")
+    motor_ozeti = motor.motor_bilgisi()
+    st.sidebar.write(f"Motor: **{motor_ozeti['ad']}**")
+    st.sidebar.write(f"Ogrenilen cift: **{motor_ozeti['sinif_sayisi']}**")
+    if "sozluk" in motor_ozeti:
+        st.sidebar.write(f"Model sozlugu: **{motor_ozeti['sozluk']:,}** kelime")
+    st.sidebar.caption(
+        "Motoru degistirmek icin config.py icinde MOTOR_TURU ayarini "
+        '"fasttext" (uretim) veya "sgd" (eski hat) yapin, sonra asagidaki '
+        '"Modeli yeniden yukle" dugmesine basin. Model kendiliginden o '
+        "surume gecer."
+    )
     st.sidebar.write(f"Aday havuzu: **{len(neden_listesi_getir())}** Neden")
     st.sidebar.write(f"**{len(hasar_listesi_getir())}** Hasar")
     st.sidebar.write(f"Kesif orani: **%{100*config.KESIF_ORANI:.0f}**")
@@ -591,19 +669,25 @@ def main():
 
     if getattr(config, "SEMANTIK_KATMAN_AKTIF", False):
         st.sidebar.divider()
-        st.sidebar.write("**Kaskad (2. katman)**")
+        st.sidebar.write("**BERTurk anlam katmani (2. katman)**")
         if motor_durumu.semantik is not None and motor_durumu.semantik.hazir:
-            st.sidebar.write(
-                f"Tetik esigi: **{config.SEMANTIK_TETIK_NISBI_GUC:.0f}x**")
+            ozet = motor_durumu.semantik.ozet()
+            st.sidebar.write(f"Mod: **{getattr(config, 'SEMANTIK_MOD', 'kaskad')}**")
+            st.sidebar.write(f"Es anlamli kod: **{ozet.get('es_anlamli_kod', 0)}**")
             st.sidebar.caption(
-                "Birinci katmanin nisbi gucu bu esigin altina duserse "
-                "semantik katman devreye girer. Vakalarin cogunda "
-                "calismaz - o yuzden hizlidir."
+                "Iki tetigi var: (1) birinci katmanin guveni dusukse, "
+                "(2) cumlede birinci katmanin hic gormedigi kelimeler varsa "
+                "- guven yuksek olsa bile. Ikincisi 'kablo calinmis' gibi "
+                "vakalar icin: veride gecmeyen 'calinti' kelimesini "
+                "katalogdaki HIRSIZLIK ile baglar.\n\n"
+                "Eslesme zayifsa ayarlar/kod_aciklamalari.json icine es "
+                "anlamli ekleyip `python 07_semantik_hazirla.py` calistirin."
             )
         else:
             st.sidebar.warning(
-                "Semantik katman acik ama hazir degil. "
-                "`python 07_semantik_hazirla.py` calistirin."
+                "Katman acik ama hazir degil:\n\n"
+                "```\npip install sentence-transformers\n"
+                "python 07_semantik_hazirla.py\n```"
             )
 
     if st.sidebar.button("Modeli yeniden yukle"):

@@ -6,3 +6,11 @@ openpyxl>=3.1          # Excel (.xlsx) okuma/yazma
 scikit-learn>=1.2      # TF-IDF ve siniflandirici
 numpy>=1.23
 streamlit>=1.28        # kullanici arayuzu (05_arayuz.py)
+
+# fastText motoru (config.MOTOR_TURU = "fasttext" - uretim varsayilani)
+# Windows'ta "fasttext" paketi C++ derleyicisi ister ve genellikle
+# basarisiz olur; "fasttext-wheel" hazir derlenmis surumdur.
+fasttext-wheel>=0.9.2
+
+# Semantik kaskad (opsiyonel, config.SEMANTIK_KATMAN_AKTIF = True ise):
+#   pip install sentence-transformers

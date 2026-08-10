@@ -41,7 +41,9 @@ def main():
     metinler = sys.argv[1:] if len(sys.argv) > 1 else ORNEK_METINLER
 
     motor.motoru_yukle()
-    print(f"Model yuklendi. Toplam aday: {len(motor.motoru_yukle().model.classes_)} cift\n")
+    durum = motor.motoru_yukle()
+    print(f"Motor: {config.MOTOR_TURU}  |  Toplam aday: "
+          f"{len(durum.siniflar)} cift\n")
 
     for metin in metinler:
         adaylar, bilgi = motor.tahmin_et(metin, kesif_uygula=False)

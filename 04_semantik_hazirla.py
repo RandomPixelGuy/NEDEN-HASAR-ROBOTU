@@ -41,17 +41,30 @@ def main():
         print("Sistem bu katman olmadan da tam calisir.")
         return
 
-    # Modelin ogrendigi etiketleri al - semantik katman SADECE bunlar
-    # uzerinde calisir, boylece katalog kisiti asla delinmez.
-    model = ortak.nesne_yukle(config.MODEL_DOSYASI)
-    etiketler = list(model.classes_)
-    print(f"Modelin bildigi cift sayisi: {len(etiketler):,}")
+    # Etiketler SECILI MOTORDAN alinir (config.MOTOR_TURU). Semantik katman
+    # SADECE bu etiketler uzerinde calisir, boylece katalog kisiti asla
+    # delinmez.
+    #
+    # DIKKAT: motoru degistirirseniz (orn. fasttext -> sgd) etiket kumesi de
+    # degisebilir; bu asamayi YENIDEN calistirin, yoksa ikinci katman
+    # birincinin bilmedigi etiketlere puan dagitir.
+    import motor as motor_modulu
+    etiketler = motor_modulu.etiketleri_getir()
+    print(f"Secili motor: {config.MOTOR_TURU}")
+    print(f"Motorun bildigi cift sayisi: {len(etiketler):,}")
 
     print(f"\nGomme modeli yukleniyor: {config.SEMANTIK_MODEL}")
     print("(Ilk calistirmada internetten indirilir, birkac dakika surebilir.)")
 
+    aciklamalar = ortak.kod_aciklamalari_oku()
+    print(f"Es anlamli tanimlanan kod sayisi: {len(aciklamalar)}")
+    print(f"   ({config.KOD_ACIKLAMALARI_DOSYASI})")
+    print("   Bu dosya bu katmanin en onemli ayaridir: sahada kullanilan")
+    print("   kelime katalogdakinden farkliysa (calinti / hirsizlik) bagi")
+    print("   kuran sey buradaki es anlamlilardir.")
+
     katman = semantik.SemantikKatman(model_adi=config.SEMANTIK_MODEL)
-    katman.kur(etiketler)
+    katman.kur(etiketler, aciklamalar)
 
     if not katman.hazir:
         print("\n[!] Semantik katman hazirlanamadi:")
@@ -65,13 +78,33 @@ def main():
     print(f"\n[OK] Hazir. {len(etiketler):,} cift gomuldu.")
     print(f"Kaydedildi: {config.SEMANTIK_DOSYASI}")
 
+    # --- gercekte NE gomuldu: es anlamlilar uygulanmis mi? ---
+    ortak.alt_baslik("GOMULEN METINLERDEN ORNEKLER")
+    print("Model kod adini degil asagidaki metni gordu. Es anlamli")
+    print("ekledikleriniz burada gorunmuyorsa kod adi yazimi tutmamistir.")
+    zenginlesmis = [
+        (e, m) for e, m in zip(katman.etiketler, katman.gomulen_metinler)
+        if any(a in ortak.kod_normalize(e).split(" || ")
+               for a in aciklamalar)
+    ]
+    for etiket, metin in (zenginlesmis or
+                          list(zip(katman.etiketler,
+                                   katman.gomulen_metinler)))[:5]:
+        print(f"   {etiket}")
+        print(f"      -> {metin[:110]}")
+
     # --- hizli akil saglamasi ---
     ortak.alt_baslik("HIZLI TEST")
     print("Sifir-atis eslestirme: bu cumlelerin egitim verisinde")
     print("karsiligi olmasa bile kod adlariyla eslesebilmeli.\n")
 
+    # Bu cumlelerdeki "calinti / calinmis / soktuler" kelimeleri tablo-1'de
+    # ya hic gecmiyor ya cok nadir. Birinci katman bunlari okuyamaz; bu
+    # katmanin isi tam olarak burasi.
     ornekler = [
-        "kablo calinmis hirsizlik supheli",
+        "kablo calinmis",
+        "trafo panosundan calinti var",
+        "iletkenleri soktuler goturmusler",
         "firtina nedeniyle direk devrildi",
         "agac dali hatta temas etti",
     ]
@@ -86,6 +119,12 @@ def main():
             print(f"      {skor:.4f}  {etiket}")
         print()
 
+    print("Yukaridaki ornekler HIRSIZLIK ile eslesmiyorsa:")
+    print(f"   -> {config.KOD_ACIKLAMALARI_DOSYASI.name} icine ilgili kodun")
+    print("      es anlamlilarini ekleyip bu asamayi TEKRAR calistirin.")
+    print("      (Model yeniden egitilmez, sadece gommeler hesaplanir -")
+    print("       saniyeler surer. Istediginiz kadar deneyebilirsiniz.)")
+    print()
     print("SIRADAKI ADIM: streamlit run 05_arayuz.py")
 
 
