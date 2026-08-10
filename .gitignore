@@ -1,7 +1,9 @@
 # Python
 __pycache__/
 *.pyc
-venv/
+.DS_Store
+modeller/
+cikti/
 
 # Uretilen ciktilar - modeller, raporlar, temiz veri
 cikti/

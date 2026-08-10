@@ -196,12 +196,21 @@ class SemantikKatman:
         vektor = vektor / norm
 
         benzerlik = self.gommeler @ vektor           # kosinus benzerligi
-        benzerlik = np.clip(benzerlik, 0.0, None)    # negatifleri sifirla
-
-        toplam = benzerlik.sum()
-        if toplam <= 0:
+        # Kosinus benzerlikleri dar bir bantta toplanir (tipik 0.2-0.7).
+        # Toplama bolerek olasiliga cevirirsek 402 etiket icin neredeyse
+        # DUZ bir dagilim cikar - kontrast sadece ~2x. fastText'in kontrasti
+        # ~100x. Harmanlamada semantik katman matematiksel olarak
+        # SIRALAMAYI DEGISTIREMEZ; calisir, tetiklenir ve hicbir sey yapmaz.
+        # Cozum: sicaklikli softmax. Sicaklik dustukce dagilim sivrilir.
+        sicaklik = float(getattr(config, "SEMANTIK_SICAKLIK", 0.05))
+        if sicaklik <= 0:
+            sicaklik = 0.05
+        us = (benzerlik - benzerlik.max()) / sicaklik # tasma korumasi
+        skorlar = np.exp(us)
+        toplam = skorlar.sum()
+        if not np.isfinite(toplam) or toplam <= 0:
             return self.etiketler, None
-        return self.etiketler, benzerlik / toplam
+        return self.etiketler, skorlar / toplam
 
     # ------------------------------------------------------------------
     def __getstate__(self):

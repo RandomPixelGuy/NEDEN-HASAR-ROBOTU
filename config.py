@@ -227,7 +227,7 @@ MIN_KELIME_UZUNLUGU = 3
 #   "fasttext" : URETIM VARSAYILANI. Alt-kelime (subword) n-gramlariyla
 #                calisir; Turkce eklemeli oldugu icin "baglanti/baglantisi/
 #                baglantinin" ayni parcalari paylasir, stemming gerekmez.
-#                Hazirlik: python 09_fasttext_egit.py
+#                Hazirlik: python 03_fasttext_egit.py
 #                Gerekli : pip install fasttext-wheel
 #
 #   "sgd"      : ESKI HAT. TF-IDF + SGDClassifier. Silinmedi, kapatildi -
@@ -243,7 +243,7 @@ MIN_KELIME_UZUNLUGU = 3
 # DIKKAT: motoru degistirdikten sonra arayuzu yeniden baslatin ya da
 # kenar cubugundaki "Modeli yeniden yukle" dugmesine basin. Motor turu
 # degistiginde model kendiliginden yeniden yuklenir.
-MOTOR_TURU = "berturk"
+MOTOR_TURU = "fasttext"
 
 # Gecerli degerler - yanlis yazim erken ve anlasilir bir hata verir.
 MOTOR_SECENEKLERI = ("fasttext", "sgd", "berturk")
@@ -413,9 +413,20 @@ SEMANTIK_TETIK_NISBI_GUC = {
 # 1.01 yazarsaniz bu tetik tamamen kapanir.
 SEMANTIK_TETIK_BILINMEYEN_ORANI = 0.34
 
+# Semantik skorlarin keskinligi. Ikinci katman "tetikleniyor ama hicbir sey
+# degistirmiyor" ise once BUNU dusur, agirligi degil.
+# 0.02 -> cok keskin 0.05 -> dengeli (varsayilan) 0.15 -> yayvan
+SEMANTIK_SICAKLIK = 0.05
+
+# EE jargon sozlugu: "MUF", "karpuz", "ROSE" gibi saha terimlerinin teknik
+# karsiligini metnin sonuna ekler. YALNIZCA ikinci katmana verilir - fastText
+# jargonsuz metinle egitildi, ona jargonlu metin vermek tutarsizlik olurdu.
+JARGON_AKTIF = True
+
 # --- HARMANLAMA AGIRLIGI -------------------------------------------------
 # 0.0 = sadece birinci katman, 1.0 = sadece ikinci katman.
 SEMANTIK_AGIRLIK = 0.4 #0.4
+
 
 # Bilinmeyen kelime tetigiyle girildiginde daha yuksek pay: birinci katmanin
 # dedigi zaten supheli, cunku cumlenin bir kismini hic okuyamadi.
@@ -463,3 +474,13 @@ BERTURK_EPOCH       = 3
 BERTURK_LR          = 2e-5
 BERTURK_BATCH       = 32
 BERTURK_MAX_UZUNLUK = 64     # saha aciklamalari kisa; 64 token yeter
+
+
+
+# FEEDBACK MEKANİZMASI
+# Gecmis insan onaylarini tahmine geri besler. Model yeniden EGITILMEZ;
+# kayit/secim_gunlugu.csv okunur. Gunluk bossa etkisizdir.
+FEEDBACK_AKTIF = True
+FEEDBACK_MIN_BENZERLIK = 0.72 # bunun altinda gecmis kayit kullanilmaz
+FEEDBACK_GUCLU_BENZERLIK = 0.90
+FEEDBACK_MAX_AGIRLIK = 0.30 # feedback'in alabilecegi en yuksek pay

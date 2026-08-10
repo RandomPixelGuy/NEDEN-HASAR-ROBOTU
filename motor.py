@@ -73,6 +73,8 @@ import numpy as np
 
 import config
 import duzeltme
+import feedback_hafizasi
+import jargon_sozlugu
 import ortak
 import semantik
 
@@ -474,6 +476,60 @@ def kelime_listelerini_tazele():
 
 
 # ==========================================================================
+# GIRDI KALITESI YARDIMCILARI
+# ==========================================================================
+
+GENEL_KELIMELER = {
+    "iyi",
+    "kotu",
+    "kötü",
+    "tamam",
+    "ok",
+    "evet",
+    "hayir",
+    "hayır",
+    "var",
+    "yok",
+    "normal",
+}
+
+
+def anlamli_kelime_orani(metin):
+    """
+    Metindeki kelimelerin ne kadarinin secili motorun egitim sozlugunde
+    bulundugunu olcer.
+
+    Bu bir tahmin guveni DEGILDIR. Amaci, fastText/SGD'nin
+    "kkshckshlkxhckx" gibi anlamsiz girdilere de zorla sinif
+    uretmesini engellemektir.
+
+    Motor kelime sozlugu saglamiyorsa filtreyi sessizce devre disi birakir.
+    """
+    if not metin:
+        return 0.0
+
+    if not _MOTOR.bilinen_kelimeler:
+        return 1.0
+
+    kelimeler = [
+        k
+        for k in str(metin).lower().split()
+        if any(ch.isalpha() for ch in k)
+    ]
+
+    if not kelimeler:
+        return 0.0
+
+    bilinen = sum(
+        1
+        for k in kelimeler
+        if k in _MOTOR.bilinen_kelimeler
+    )
+
+    return bilinen / len(kelimeler)
+
+
+# ==========================================================================
 # ANA TAHMIN FONKSIYONU
 # ==========================================================================
 def tahmin_et(aciklama, kac_aday=None, min_guven=None,
@@ -504,13 +560,60 @@ def tahmin_et(aciklama, kac_aday=None, min_guven=None,
     kac_aday = kac_aday or config.VARSAYILAN_ADAY_SAYISI
     min_guven = config.MIN_GUVEN_ESIGI if min_guven is None else min_guven
 
-    bilgi = {"islenmis_metin": "", "temizlenmis_metin": "", "duzeltmeler": [],
-             "kesif_modu": False, "aday_havuzu": 0, "en_yuksek_guven": 0.0,
-             "en_yuksek_nisbi_guc": 0.0, "zayif_sinyal": True,
-             "motor": _MOTOR.tur, "katman": _MOTOR.tur.upper(),
-             "semantik_tetiklendi": False}
+    bilgi = {
+        "islenmis_metin": "",
+        "temizlenmis_metin": "",
+        "duzeltmeler": [],
+        "kesif_modu": False,
+        "aday_havuzu": 0,
+        "en_yuksek_guven": 0.0,
+        "en_yuksek_nisbi_guc": 0.0,
+        "zayif_sinyal": True,
+        "motor": _MOTOR.tur,
+        "katman": _MOTOR.tur.upper(),
+        "semantik_tetiklendi": False,
+
+        # Girdi kalitesi
+        "bilinen_kelime_orani": 1.0,
+        "yetersiz_girdi": False,
+        "yetersiz_girdi_sebebi": "",
+        "feedback_kullanildi": False, "feedback_benzerlik": 0.0,
+        "feedback_etiket": "", "feedback_agirligi": 0.0,
+        "bulunan_jargonlar": [],
+    }
 
     if not aciklama or not str(aciklama).strip():
+        return [], bilgi
+
+    # ------------------------------------------------------------------
+    # ANLAMSIZ / YETERSIZ GIRDI - 1. KATMAN
+    #
+    # "iyi", "tamam", "normal" gibi teknik sinyal tasimayan tek kelimeler
+    # veya harf icermeyen girdiler modele hic gonderilmez.
+    # ------------------------------------------------------------------
+    ham = str(aciklama).strip()
+    ham_kucuk = ortak.tr_kucult(ham)
+
+    ham_kelimeler = [
+        k
+        for k in ham_kucuk.split()
+        if any(ch.isalpha() for ch in k)
+    ]
+
+    if (
+        len(ham_kucuk) < 4
+        or len(ham_kelimeler) == 0
+        or (
+            len(ham_kelimeler) == 1
+            and ham_kelimeler[0] in GENEL_KELIMELER
+        )
+    ):
+        bilgi["yetersiz_girdi"] = True
+        bilgi["yetersiz_girdi_sebebi"] = (
+            "Açıklama yeterli teknik bilgi içermiyor. "
+            "Arızalanan ekipmanı, yapılan işlemi veya gözlenen durumu "
+            "biraz daha detaylandırın."
+        )
         return [], bilgi
 
     # --- metni modelin gordugu hale getir (egitimdekiyle AYNI islem) ---
@@ -527,7 +630,35 @@ def tahmin_et(aciklama, kac_aday=None, min_guven=None,
         islenmis, bilgi["duzeltmeler"] = temizlenmis, []
 
     bilgi["islenmis_metin"] = islenmis
+
     if not islenmis.strip():
+        bilgi["yetersiz_girdi"] = True
+        bilgi["yetersiz_girdi_sebebi"] = (
+            "Metin temizleme sonrasında anlamlı bir teknik ifade kalmadı."
+        )
+        return [], bilgi
+
+    # ------------------------------------------------------------------
+    # ANLAMSIZ / YETERSIZ GIRDI - 2. KATMAN
+    #
+    # fastText ve SGD her girdiye bir sinif vermeye calisir. Bu nedenle
+    # "kkshckshlkxhckx" gibi rastgele karakter dizileri bile yuksek gorunen
+    # bir nisbi guc uretebilir. Burada modelin egitim sozlugunde metnin
+    # ne kadarinin temsil edildigine bakiyoruz.
+    #
+    # %20'nin altinda bilinen kelime varsa tahmin URETMIYORUZ.
+    # Bu esik siniflandirma guveni degil, sadece girdi kalite filtresidir.
+    # ------------------------------------------------------------------
+    bilinen_oran = anlamli_kelime_orani(islenmis)
+    bilgi["bilinen_kelime_orani"] = bilinen_oran
+
+    if bilinen_oran < 0.20:
+        bilgi["yetersiz_girdi"] = True
+        bilgi["yetersiz_girdi_sebebi"] = (
+            "Açıklamadaki ifadeler model tarafından yeterince tanınamadı. "
+            "Arızalanan ekipmanı, yapılan işlemi veya gözlenen durumu "
+            "daha açık yazın."
+        )
         return [], bilgi
 
     # --- olasiliklar: motor turunden BAGIMSIZ tek cagri ---
@@ -588,7 +719,13 @@ def tahmin_et(aciklama, kac_aday=None, min_guven=None,
             bilinmeyen_oran = len(bilinmeyen) / len(kelimeler)
             bilgi["bilinmeyen_kelimeler"] = bilinmeyen
     bilgi["bilinmeyen_oran"] = bilinmeyen_oran
-
+    
+    # Jargon TESPITI her tahminde yapilir - teshis icin gorunur olsun.
+    # Zenginlestirmenin kendisi asagida, sadece semantik katmana veriliyor;
+    # birinci katman jargonsuz metni gormeye devam ediyor.
+    if getattr(config, "JARGON_AKTIF", False):
+        bilgi["bulunan_jargonlar"] = jargon_sozlugu.bulunan_jargonlar(aciklama)
+    
     if (_MOTOR.semantik is not None
             and getattr(_MOTOR.semantik, "hazir", False)
             and config.SEMANTIK_KATMAN_AKTIF):
@@ -613,10 +750,15 @@ def tahmin_et(aciklama, kac_aday=None, min_guven=None,
             tetik = None
 
         if tetik:
-            # Semantik katman islenmis metni degil HAM metni gorur:
-            # dolgu kelimeleri de anlam tasir, gomme modeli onlardan
-            # yararlanir (birinci katmanin aksine).
-            sem_etiketler, sem_skorlar = _MOTOR.semantik.skorla(aciklama)
+            # Jargon zenginlestirmesi SADECE burada. Birinci katman ham
+            # islenmis metni gormeye devam eder.
+            sem_girdi = aciklama
+            if getattr(config, "JARGON_AKTIF", False):
+                sem_girdi = jargon_sozlugu.jargon_zenginlestir(aciklama)
+                bilgi["bulunan_jargonlar"] = \
+                    jargon_sozlugu.bulunan_jargonlar(aciklama)
+            sem_etiketler, sem_skorlar = _MOTOR.semantik.skorla(sem_girdi)
+            
             if sem_skorlar is not None:
                 # Bilinmeyen kelime yuzunden tetiklendiyse birinci katmanin
                 # dedigi zaten supheli - semantik katmana daha fazla pay ver.
@@ -629,12 +771,76 @@ def tahmin_et(aciklama, kac_aday=None, min_guven=None,
                     sem_etiketler, sem_skorlar,
                     agirlik,
                 )
+                # Harmanlama maskeyi deler: siparis tipi filtresiyle
+                # sifirlanan ciftlere semantik katman puan yazabilir.
+                # Maskeyi tekrar uygulayip normalize ediyoruz.
+                if izinli:
+                    maske = np.array([s in izinli for s in siniflar])
+                    olasiliklar = np.where(maske, olasiliklar, 0.0)
+                    toplam = olasiliklar.sum()
+                    if toplam > 0:
+                        olasiliklar = olasiliklar / toplam
+                
                 bilgi["katman"] = f"{_MOTOR.tur.upper()} + BERTURK"
                 bilgi["semantik_tetiklendi"] = True
                 bilgi["semantik_tetik"] = tetik
                 bilgi["semantik_agirlik"] = agirlik
                 bilgi["tetik_nisbi_guc"] = en_yuksek_nisbi
-
+    # ------------------------------------------------------------------
+    # FEEDBACK HAFIZASI
+    #
+    # Gecmiste insanin onayladigi kod, benzer bir aciklama tekrar
+    # geldiginde yukari tasinir. Model yeniden egitilmez.
+    #
+    # Feedback turleri esit degildir:
+    # MANUEL (secilen_sira=0) : kullanici dogru cevabi kendi yazdi, en guclu
+    # TOP_K : oneriyi kabul etti, degerli ama pasif olabilir
+    # TOP_K_KESIF : siralamanin karistirildigi vaka, en zayif
+    # ------------------------------------------------------------------
+    if getattr(config, "FEEDBACK_AKTIF", False):
+        feedback = feedback_hafizasi.feedback_bul(aciklama)
+        if feedback is not None:
+            fb_etiket = str(feedback["etiket"])
+            # Siparis tipi filtresini feedback de delmemeli.
+            if izinli is None or fb_etiket in izinli:
+                eslesen = np.where(siniflar == fb_etiket)[0]
+                if len(eslesen) > 0:
+                    idx = int(eslesen[0])
+                    benzerlik = float(feedback["en_yuksek_benzerlik"])
+                    agirlikli = float(feedback.get("agirlikli_destek", 1))
+                    manuel = int(feedback.get("manuel_destek", 0))
+                    # 1) metin benzerligi ne kadar yuksekse o kadar guven
+                    if benzerlik >= 0.95:
+                        temel = 0.12
+                    elif benzerlik >= 0.85:
+                        temel = 0.08
+                    else:
+                        temel = 0.04
+                    # 2) manuel giris bonusu
+                    if manuel >= 3:
+                        kaynak = 0.12
+                    elif manuel == 2:
+                        kaynak = 0.08
+                    elif manuel == 1:
+                        kaynak = 0.05
+                    else:
+                        kaynak = 0.0
+                    # 3) ayni karar kac kez tekrarlanmis
+                    tekrar = min(0.08, max(0.0, agirlikli - 1.0) * 0.03)
+                    fb_agirlik = min(
+                        getattr(config, "FEEDBACK_MAX_AGIRLIK", 0.30),
+                        temel + kaynak + tekrar,
+                    )
+                    olasiliklar = (1.0 - fb_agirlik) * olasiliklar
+                    olasiliklar[idx] += fb_agirlik
+                    toplam = olasiliklar.sum()
+                    if toplam > 0:
+                        olasiliklar = olasiliklar / toplam
+                    bilgi["feedback_kullanildi"] = True
+                    bilgi["feedback_benzerlik"] = benzerlik
+                    bilgi["feedback_etiket"] = fb_etiket
+                    bilgi["feedback_agirligi"] = fb_agirlik
+                    bilgi["katman"] = bilgi["katman"] + " + FEEDBACK"
     # --- en iyi adaylari sec ---
     kac = min(kac_aday, len(siniflar))
     en_iyi = np.argsort(-olasiliklar)[:kac]
