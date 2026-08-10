@@ -530,6 +530,95 @@ def anlamli_kelime_orani(metin):
 
 
 # ==========================================================================
+# NEDEN KANIT KAPISI - OLUMSUZ HAVA SARTLARI
+# ==========================================================================
+
+HAVA_SINYALLERI = {
+    "firtina",
+    "fırtına",
+    "ruzgar",
+    "rüzgar",
+    "yagmur",
+    "yağmur",
+    "kar",
+    "buz",
+    "yildirim",
+    "yıldırım",
+    "hava",
+    "tipi",
+    "sel",
+    "dolu",
+    "saganak",
+    "sağanak",
+}
+
+# Testlerde 0.10 değeri, hava sinyali olmayan gerçekçi açıklamalarda
+# "OLUMSUZ HAVA SARTLARI" baskınlığını belirgin biçimde azalttı;
+# hava sinyali gerçekten varsa ise ceza uygulanmıyor.
+OLUMSUZ_HAVA_KANITSIZ_CARPAN = 0.10
+
+
+def metinde_hava_sinyali_var_mi(metin):
+    """
+    Açıklamada olumsuz hava şartını destekleyen açık bir kelime var mı?
+    """
+    if not metin:
+        return False
+
+    kucuk = ortak.tr_kucult(str(metin))
+
+    kelimeler = set(
+        kucuk.replace(",", " ")
+        .replace(".", " ")
+        .replace(";", " ")
+        .replace(":", " ")
+        .split()
+    )
+
+    return any(
+        sinyal in kelimeler
+        for sinyal in HAVA_SINYALLERI
+    )
+
+
+def neden_kanit_kapisi_uygula(
+    aciklama,
+    siniflar,
+    olasiliklar,
+):
+    """
+    OLUMSUZ HAVA SARTLARI açıklamada açık hava kanıtı olmadan
+    gereğinden fazla yükseliyorsa puanını azaltır.
+
+    Etiket tamamen yasaklanmaz; yalnızca kontrollü biçimde bastırılır.
+    """
+    yeni = np.asarray(
+        olasiliklar,
+        dtype=np.float64,
+    ).copy()
+
+    hava_var = metinde_hava_sinyali_var_mi(
+        aciklama
+    )
+
+    if not hava_var:
+        for i, etiket in enumerate(siniflar):
+            if str(etiket).startswith(
+                "OLUMSUZ HAVA SARTLARI ||"
+            ):
+                yeni[i] *= OLUMSUZ_HAVA_KANITSIZ_CARPAN
+
+    toplam = yeni.sum()
+
+    if toplam > 0:
+        yeni = yeni / toplam
+
+    return yeni, {
+        "hava_sinyali_var": hava_var,
+    }
+
+
+# ==========================================================================
 # ANA TAHMIN FONKSIYONU
 # ==========================================================================
 def tahmin_et(aciklama, kac_aday=None, min_guven=None,
@@ -580,6 +669,11 @@ def tahmin_et(aciklama, kac_aday=None, min_guven=None,
         "feedback_kullanildi": False, "feedback_benzerlik": 0.0,
         "feedback_etiket": "", "feedback_agirligi": 0.0,
         "bulunan_jargonlar": [],
+
+        # Olumsuz hava şartları kanıt kapısı
+        "hava_sinyali_var": False,
+        "hava_kanit_cezasi_uygulandi": False,
+        "hava_kanitsiz_carpan": 1.0,
     }
 
     if not aciklama or not str(aciklama).strip():
@@ -719,13 +813,29 @@ def tahmin_et(aciklama, kac_aday=None, min_guven=None,
             bilinmeyen_oran = len(bilinmeyen) / len(kelimeler)
             bilgi["bilinmeyen_kelimeler"] = bilinmeyen
     bilgi["bilinmeyen_oran"] = bilinmeyen_oran
-    
-    # Jargon TESPITI her tahminde yapilir - teshis icin gorunur olsun.
-    # Zenginlestirmenin kendisi asagida, sadece semantik katmana veriliyor;
-    # birinci katman jargonsuz metni gormeye devam ediyor.
-    if getattr(config, "JARGON_AKTIF", False):
-        bilgi["bulunan_jargonlar"] = jargon_sozlugu.bulunan_jargonlar(aciklama)
-    
+    # Arayuzde gostermek icin: tanidik kelime orani
+    bilgi["bilinen_kelime_orani"] = 1.0 - bilinmeyen_oran
+
+    # --- yetersiz girdi kontrolu ---
+    # Sadece kelime SAYISINA bakiyoruz. Bilinmeyen kelimeye bakmak
+    # "kablo calinti" gibi ikinci katmanin hedef vakalarini bloklardi.
+    if getattr(config, "YETERSIZ_GIRDI_KONTROL", False):
+        anlamli = islenmis.split()
+        asgari = getattr(config, "MIN_ANLAMLI_KELIME", 2)
+        if len(anlamli) < asgari:
+            bilgi["yetersiz_girdi"] = True
+            if not anlamli:
+                bilgi["yetersiz_girdi_sebebi"] = (
+                    "Yazdiginiz kelimelerin tamami dolgu kelimesi olarak "
+                    "elendi; modele hicbir sinyal ulasmadi."
+                )
+            else:
+                bilgi["yetersiz_girdi_sebebi"] = (
+                    f"Temizlik sonrasi yalnizca {len(anlamli)} anlamli kelime "
+                    f"kaldi. Arizalanan ekipmani ve yapilan islemi yazarsaniz "
+                    f"oneriler belirgin sekilde iyilesir."
+                )
+            return [], bilgi
     if (_MOTOR.semantik is not None
             and getattr(_MOTOR.semantik, "hazir", False)
             and config.SEMANTIK_KATMAN_AKTIF):
@@ -786,6 +896,33 @@ def tahmin_et(aciklama, kac_aday=None, min_guven=None,
                 bilgi["semantik_tetik"] = tetik
                 bilgi["semantik_agirlik"] = agirlik
                 bilgi["tetik_nisbi_guc"] = en_yuksek_nisbi
+    # ------------------------------------------------------------------
+    # OLUMSUZ HAVA SARTLARI KANIT KAPISI
+    #
+    # Semantik katmandan SONRA, feedback'ten ÖNCE uygulanır.
+    # Böylece model/semantik katmanın veri korelasyonu frenlenir;
+    # insan feedback'i daha sonra yine doğru etiketi destekleyebilir.
+    # ------------------------------------------------------------------
+    olasiliklar, kanit_bilgisi = neden_kanit_kapisi_uygula(
+        aciklama,
+        siniflar,
+        olasiliklar,
+    )
+
+    bilgi["hava_sinyali_var"] = bool(
+        kanit_bilgisi.get("hava_sinyali_var", False)
+    )
+
+    bilgi["hava_kanit_cezasi_uygulandi"] = (
+        not bilgi["hava_sinyali_var"]
+    )
+
+    bilgi["hava_kanitsiz_carpan"] = (
+        1.0
+        if bilgi["hava_sinyali_var"]
+        else OLUMSUZ_HAVA_KANITSIZ_CARPAN
+    )
+
     # ------------------------------------------------------------------
     # FEEDBACK HAFIZASI
     #
@@ -912,6 +1049,10 @@ def secimi_kaydet(aciklama, adaylar, secilen_sira, secilen_neden,
     """
     if not config.SECIMLERI_KAYDET:
         return
+    # Arayuzdeki text_area cok satirli: kullanici Enter'a basarsa aciklama
+    # icinde \n kalir ve CSV satiri boluner - dosya bozulur, hem arayuz hem
+    # feedback katmani okuyamaz hale gelir. Tum bosluklari tek bosluga indir.
+    aciklama = " ".join(str(aciklama).split())
     yol = config.SECIM_GUNLUGU
     yol.parent.mkdir(parents=True, exist_ok=True)
     yeni_dosya = not yol.exists()

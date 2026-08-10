@@ -484,3 +484,10 @@ FEEDBACK_AKTIF = True
 FEEDBACK_MIN_BENZERLIK = 0.72 # bunun altinda gecmis kayit kullanilmaz
 FEEDBACK_GUCLU_BENZERLIK = 0.90
 FEEDBACK_MAX_AGIRLIK = 0.30 # feedback'in alabilecegi en yuksek pay
+
+# Aciklama cok kisaysa tahmin yerine uyari goster.
+# DIKKAT: olcut kelime SAYISI, kelimelerin taninirligi DEGIL.
+# Bilinmeyen kelime (calinti, sabote) anlamsiz degildir - ikinci katmanin
+# is alanidir. Onu burada bloklamak sistemi sakat birakir.
+YETERSIZ_GIRDI_KONTROL = True
+MIN_ANLAMLI_KELIME = 2        # temizlik sonrasi bu kadar kelime kalmali
