@@ -227,7 +227,7 @@ MIN_KELIME_UZUNLUGU = 3
 #   "fasttext" : URETIM VARSAYILANI. Alt-kelime (subword) n-gramlariyla
 #                calisir; Turkce eklemeli oldugu icin "baglanti/baglantisi/
 #                baglantinin" ayni parcalari paylasir, stemming gerekmez.
-#                Hazirlik: python 09_fasttext_egit.py
+#                Hazirlik: python 03_fasttext_egit.py
 #                Gerekli : pip install fasttext-wheel
 #
 #   "sgd"      : ESKI HAT. TF-IDF + SGDClassifier. Silinmedi, kapatildi -
@@ -243,7 +243,7 @@ MIN_KELIME_UZUNLUGU = 3
 # DIKKAT: motoru degistirdikten sonra arayuzu yeniden baslatin ya da
 # kenar cubugundaki "Modeli yeniden yukle" dugmesine basin. Motor turu
 # degistiginde model kendiliginden yeniden yuklenir.
-MOTOR_TURU = "berturk"
+MOTOR_TURU = "fasttext"
 
 # Gecerli degerler - yanlis yazim erken ve anlasilir bir hata verir.
 MOTOR_SECENEKLERI = ("fasttext", "sgd", "berturk")
